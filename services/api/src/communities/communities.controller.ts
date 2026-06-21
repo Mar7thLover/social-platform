@@ -1,0 +1,90 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  CurrentUser,
+  JwtAuthGuard,
+  OptionalJwtAuthGuard,
+  type JwtPayload,
+} from '../auth/jwt-auth.guard';
+import { CommunitiesService } from './communities.service';
+import { CreateChannelDto, CreateCommunityDto, SetMemberRoleDto } from './dto';
+
+@Controller('communities')
+export class CommunitiesController {
+  constructor(private readonly communities: CommunitiesService) {}
+
+  @Get()
+  list() {
+    return this.communities.listCommunities();
+  }
+
+  @Post()
+  @UseGuards(JwtAuthGuard)
+  create(@CurrentUser() user: JwtPayload | undefined, @Body() dto: CreateCommunityDto) {
+    return this.communities.createCommunity(this.actorId(user), dto);
+  }
+
+  @Get(':slug')
+  @UseGuards(OptionalJwtAuthGuard)
+  get(@Param('slug') slug: string, @CurrentUser() user: JwtPayload | undefined) {
+    return this.communities.getCommunity(slug, user?.actorId);
+  }
+
+  @Get(':slug/channels')
+  channels(@Param('slug') slug: string) {
+    return this.communities.listChannels(slug);
+  }
+
+  @Get(':slug/members')
+  members(@Param('slug') slug: string) {
+    return this.communities.listMembers(slug);
+  }
+
+  @Post(':slug/channels')
+  @UseGuards(JwtAuthGuard)
+  createChannel(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('slug') slug: string,
+    @Body() dto: CreateChannelDto,
+  ) {
+    return this.communities.createChannel(this.actorId(user), slug, dto);
+  }
+
+  @Patch(':slug/members/:actorId')
+  @UseGuards(JwtAuthGuard)
+  setMemberRole(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('slug') slug: string,
+    @Param('actorId', ParseUUIDPipe) actorId: string,
+    @Body() dto: SetMemberRoleDto,
+  ) {
+    return this.communities.setMemberRole(this.actorId(user), slug, actorId, dto.role);
+  }
+
+  @Post(':slug/join')
+  @UseGuards(JwtAuthGuard)
+  join(@CurrentUser() user: JwtPayload | undefined, @Param('slug') slug: string) {
+    return this.communities.joinCommunity(this.actorId(user), slug);
+  }
+
+  @Delete(':slug/leave')
+  @UseGuards(JwtAuthGuard)
+  leave(@CurrentUser() user: JwtPayload | undefined, @Param('slug') slug: string) {
+    return this.communities.leaveCommunity(this.actorId(user), slug);
+  }
+
+  private actorId(user: JwtPayload | undefined): string {
+    if (!user) throw new UnauthorizedException();
+    return user.actorId;
+  }
+}

@@ -1,0 +1,133 @@
+'use client';
+import { Loader2, Search } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { api, type SearchResults } from '@/lib/api';
+import { Avatar } from './avatar';
+
+export function SearchBox({
+  onOpenProfile,
+  onOpenCommunity,
+  onOpenPost,
+}: {
+  onOpenProfile: (username: string) => void;
+  onOpenCommunity: (slug: string) => void;
+  onOpenPost: (id: string) => void;
+}) {
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<SearchResults | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!q.trim()) {
+      setResults(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        setResults(await api.search(q));
+        setOpen(true);
+      } catch {
+        /* ignore */
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  function pick(fn: () => void) {
+    fn();
+    setOpen(false);
+    setQ('');
+    setResults(null);
+  }
+
+  const hasResults = !!results && (results.actors.length > 0 || results.posts.length > 0);
+
+  return (
+    <div className="relative">
+      <div className="card-soft flex items-center gap-2 rounded-full px-4 py-2.5 text-sm focus-within:border-primary/50">
+        <Search className="h-4 w-4 text-muted-foreground" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onFocus={() => results && setOpen(true)}
+          placeholder="搜索社区、用户、帖子"
+          className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
+        />
+        {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+      </div>
+
+      {open && (
+        <>
+          <button aria-label="关闭" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 right-0 z-50 mt-2 max-h-[28rem] overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-2xl shadow-black/30">
+            {!hasResults ? (
+              <p className="px-2 py-5 text-center text-sm text-muted-foreground">
+                {q.trim() ? '没有匹配结果' : '输入关键词搜索'}
+              </p>
+            ) : (
+              <>
+                {results!.actors.length > 0 && (
+                  <Section title="用户与社区">
+                    {results!.actors.map((a) => {
+                      const name = a.displayName ?? a.username;
+                      const isCommunity = a.type === 'community';
+                      return (
+                        <button
+                          key={a.id}
+                          onClick={() =>
+                            pick(() => (isCommunity ? onOpenCommunity(a.username) : onOpenProfile(a.username)))
+                          }
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/5"
+                        >
+                          <Avatar seed={a.handle} name={name} src={a.avatarUrl} square={isCommunity} className="h-8 w-8 text-xs" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-medium">
+                              {name}
+                              {isCommunity && <span className="ml-1 text-xs text-muted-foreground">· 社区</span>}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">{a.handle}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </Section>
+                )}
+                {results!.posts.length > 0 && (
+                  <Section title="帖子">
+                    {results!.posts.map((p) => (
+                      <button
+                        key={p.id}
+                        onClick={() => pick(() => onOpenPost(p.id))}
+                        className="block w-full rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/5"
+                      >
+                        <span className="block truncate text-sm">{p.text || '(无文本)'}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {p.authorName}
+                          {p.communityName ? ` · ${p.communityName}` : ''}
+                        </span>
+                      </button>
+                    ))}
+                  </Section>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mb-1">
+      <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+      {children}
+    </div>
+  );
+}

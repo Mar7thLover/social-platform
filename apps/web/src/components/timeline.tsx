@@ -1,0 +1,228 @@
+'use client';
+import { useRef, useState, type ReactNode } from 'react';
+import { Image as ImageIcon, Loader2, Sparkles, Video, X } from 'lucide-react';
+import { api, type MediaDto, type PostDto } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { Avatar } from './avatar';
+import { PostCard } from './post-card';
+
+const MAX_MEDIA = 4;
+
+export function Feed({
+  title,
+  subtitle,
+  posts,
+  loading,
+  notice,
+  onCompose,
+  onToggleReaction,
+  onOpenProfile,
+  onOpenPost,
+  onPostUpdated,
+  onPostDeleted,
+}: {
+  title: string;
+  subtitle: string;
+  posts: PostDto[];
+  loading: boolean;
+  notice: string | null;
+  onCompose: (content: string, mediaIds: string[], visibility: string) => Promise<void>;
+  onToggleReaction: (post: PostDto, emoji: string) => void;
+  onOpenProfile?: (username: string) => void;
+  onOpenPost?: (id: string) => void;
+  onPostUpdated?: (post: PostDto) => void;
+  onPostDeleted?: (id: string) => void;
+}) {
+  const { user } = useAuth();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [media, setMedia] = useState<MediaDto[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [visibility, setVisibility] = useState('public');
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  async function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = ''; // allow re-picking the same file
+    if (!picked.length) return;
+    const room = MAX_MEDIA - media.length;
+    setUploading(true);
+    try {
+      for (const file of picked.slice(0, room)) {
+        const uploaded = await api.uploadMedia(file);
+        setMedia((prev) => [...prev, uploaded]);
+      }
+    } catch {
+      /* surfaced by the composer staying as-is; keep it simple */
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function submit() {
+    const content = text.trim();
+    if (!content || busy) return;
+    setBusy(true);
+    try {
+      await onCompose(content, media.map((m) => m.id), visibility);
+      setText('');
+      setMedia([]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col border-x border-border bg-card">
+      <header className="glass sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-border px-5">
+        <div className="min-w-0">
+          <h1 className="truncate text-[17px] font-bold leading-tight">{title}</h1>
+          <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+        </div>
+      </header>
+
+      <div className="border-b border-border px-5 py-4">
+        <div className="flex gap-3">
+          {user && (
+            <Avatar
+              seed={user.actor.handle}
+              name={user.actor.displayName ?? user.actor.username}
+              className="h-10 w-10 text-sm"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              rows={focused || text || media.length ? 3 : 1}
+              placeholder="分享点什么…… 支持 Markdown"
+              className="w-full resize-none bg-transparent pt-1.5 text-[15px] leading-relaxed outline-none transition-all placeholder:text-muted-foreground"
+            />
+
+            {(media.length > 0 || uploading) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {media.map((m) => (
+                  <div key={m.id} className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border">
+                    {m.type === 'video' ? (
+                      <video src={m.url} className="h-full w-full bg-black object-cover" />
+                    ) : (
+                      <img src={m.url} alt={m.altText ?? ''} className="h-full w-full object-cover" />
+                    )}
+                    <button
+                      onClick={() => setMedia((prev) => prev.filter((x) => x.id !== m.id))}
+                      className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                      title="移除"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+                {uploading && (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              hidden
+              onChange={(e) => void onPickFiles(e)}
+            />
+            <div className="mt-2 flex items-center justify-between">
+              <div className="-ml-1.5 flex items-center gap-0.5 text-muted-foreground">
+                <ComposerTool
+                  icon={<ImageIcon className="h-[18px] w-[18px]" />}
+                  onClick={() => fileInput.current?.click()}
+                  disabled={media.length >= MAX_MEDIA}
+                />
+                <ComposerTool icon={<Video className="h-[18px] w-[18px]" />} />
+                <ComposerTool icon={<Sparkles className="h-[18px] w-[18px]" />} />
+                <select
+                  value={visibility}
+                  onChange={(e) => setVisibility(e.target.value)}
+                  title="可见性"
+                  className="ml-1 cursor-pointer rounded-full border border-border bg-transparent px-2.5 py-1 text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus:ring-2 focus:ring-ring"
+                >
+                  <option value="public">🌐 公开</option>
+                  <option value="unlisted">🔉 不列出</option>
+                  <option value="followers">🔒 仅关注者</option>
+                </select>
+              </div>
+              <button
+                onClick={() => void submit()}
+                disabled={busy || uploading || !text.trim()}
+                className="rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+              >
+                {busy ? '发布中…' : '发布'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {notice && (
+        <div className="border-b border-border bg-destructive/10 px-5 py-2.5 text-sm text-destructive">
+          {notice}
+        </div>
+      )}
+
+      <div className="flex-1 overflow-y-auto">
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" /> 加载中…
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="mx-auto max-w-xs px-4 py-20 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Sparkles className="h-7 w-7" />
+            </div>
+            <p className="text-sm font-medium">这里还很安静</p>
+            <p className="mt-1 text-sm text-muted-foreground">发一条帖子，或加入更多社区来填满你的时间线。</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {posts.map((p) => (
+              <PostCard
+                key={p.id}
+                post={p}
+                onToggleReaction={onToggleReaction}
+                onOpenProfile={onOpenProfile}
+                onOpenPost={onOpenPost}
+                onUpdated={onPostUpdated}
+                onDeleted={onPostDeleted}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function ComposerTool({
+  icon,
+  onClick,
+  disabled,
+}: {
+  icon: ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className="rounded-full p-2 transition-colors hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+    >
+      {icon}
+    </button>
+  );
+}

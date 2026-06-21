@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * Design language: "Warm Paper" — inspired by Claude (warm cream canvas,
+   * terracotta accent, calm editorial tone) and Apple (airy spacing, hairline
+   * borders, soft depth, precise typography). All surfaces read off these
+   * tokens, so the whole app shifts in lockstep.
+   */
+  :root {
+    color-scheme: light;
+
+    --background: 40 30% 97%;
+    --foreground: 30 9% 15%;
+    --card: 42 42% 99%;
+    --card-foreground: 30 9% 15%;
+    --popover: 42 42% 99%;
+    --popover-foreground: 30 9% 15%;
+    --primary: 14 58% 54%;
+    --primary-foreground: 40 44% 99%;
+    --secondary: 38 22% 93%;
+    --secondary-foreground: 30 10% 26%;
+    --muted: 38 20% 94%;
+    --muted-foreground: 32 7% 44%;
+    --accent: 14 55% 94%;
+    --accent-foreground: 14 56% 38%;
+    --destructive: 4 64% 53%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 36 17% 89%;
+    --input: 36 15% 85%;
+    --ring: 14 58% 54%;
+    --radius: 0.875rem;
+
+    /* Barely-there warm wash for paper-like depth. */
+    --glow-1: 32 60% 62% / 0.05;
+    --glow-2: 14 62% 60% / 0.035;
+    --shadow-card: 0 1px 2px hsl(30 22% 22% / 0.04), 0 10px 28px -10px hsl(30 24% 24% / 0.08);
+    --shadow-pop: 0 16px 48px -12px hsl(30 24% 20% / 0.18);
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --background: 30 6% 9%;
+    --foreground: 40 13% 90%;
+    --card: 30 5% 12%;
+    --card-foreground: 40 13% 90%;
+    --popover: 30 6% 13%;
+    --popover-foreground: 40 13% 90%;
+    --primary: 14 64% 61%;
+    --primary-foreground: 30 18% 10%;
+    --secondary: 30 5% 17%;
+    --secondary-foreground: 40 12% 88%;
+    --muted: 30 5% 16%;
+    --muted-foreground: 36 8% 60%;
+    --accent: 14 38% 22%;
+    --accent-foreground: 14 68% 80%;
+    --destructive: 4 62% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 34 6% 19%;
+    --input: 34 6% 22%;
+    --ring: 14 64% 61%;
+
+    --glow-1: 24 60% 50% / 0.07;
+    --glow-2: 14 62% 50% / 0.05;
+    --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.25), 0 10px 30px -12px hsl(0 0% 0% / 0.5);
+    --shadow-pop: 0 18px 50px -12px hsl(0 0% 0% / 0.6);
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    background-image:
+      radial-gradient(55rem 55rem at 100% -15%, hsl(var(--glow-1)), transparent 60%),
+      radial-gradient(46rem 46rem at -12% 5%, hsl(var(--glow-2)), transparent 55%);
+    background-attachment: fixed;
+    color: hsl(var(--foreground));
+    font-family:
+      var(--font-geist-sans), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC',
+      'Noto Sans CJK SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.011em;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.021em;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.25) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.22);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.42);
+    background-clip: padding-box;
+  }
+}
+
+@layer components {
+  /* Elevated floating card (right-rail sections, popovers, auth). */
+  .card-soft {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Frosted, translucent surface for sticky headers and bars. */
+  .glass {
+    background-color: hsl(var(--card) / 0.72);
+    backdrop-filter: saturate(1.4) blur(16px);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+  }
+}

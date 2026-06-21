@@ -1,0 +1,130 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, desc, eq, isNull, lt, schema } from '@social/db';
+import { DOMAIN_EVENTS, type DomainEvent } from '@social/types';
+import { v7 as uuidv7 } from 'uuid';
+import { BUS, type Publisher } from '../bus/bus.module';
+import { serializeChatMessage } from '../common/serializers';
+import { DB, type DbClient } from '../db/db.module';
+import type { SendMessageDto } from './dto';
+
+interface PageOpts {
+  limit?: number | string;
+  before?: string;
+}
+
+@Injectable()
+export class ChatService {
+  constructor(
+    @Inject(DB) private readonly db: DbClient,
+    @Inject(BUS) private readonly bus: Publisher,
+  ) {}
+
+  async send(actorId: string, channelId: string, dto: SendMessageDto) {
+    const channel = await this.chatChannel(channelId);
+    await this.assertMember(channel.communityId, actorId);
+
+    const id = uuidv7();
+    const createdAt = new Date();
+    const content = dto.content.trim();
+    await this.db.insert(schema.chatMessages).values({ id, channelId, actorId, content, createdAt });
+
+    const [author] = await this.db
+      .select()
+      .from(schema.actors)
+      .where(eq(schema.actors.id, actorId))
+      .limit(1);
+    const message = serializeChatMessage(
+      { id, channelId, actorId, content, createdAt, editedAt: null, deletedAt: null },
+      author!,
+    );
+
+    await this.publish(channel.communityId, channelId, message);
+    return message;
+  }
+
+  async history(actorId: string, channelId: string, opts: PageOpts) {
+    const channel = await this.chatChannel(channelId);
+    await this.assertMember(channel.communityId, actorId);
+
+    const limit = this.clampLimit(opts.limit);
+    const conditions = [
+      eq(schema.chatMessages.channelId, channelId),
+      isNull(schema.chatMessages.deletedAt),
+    ];
+    if (opts.before) {
+      const cursor = new Date(opts.before);
+      if (!Number.isNaN(cursor.getTime())) conditions.push(lt(schema.chatMessages.createdAt, cursor));
+    }
+
+    const rows = await this.db
+      .select({ message: schema.chatMessages, author: schema.actors })
+      .from(schema.chatMessages)
+      .innerJoin(schema.actors, eq(schema.actors.id, schema.chatMessages.actorId))
+      .where(and(...conditions))
+      .orderBy(desc(schema.chatMessages.createdAt))
+      .limit(limit);
+
+    const items = rows.map((r) => serializeChatMessage(r.message, r.author));
+    const last = rows.at(-1);
+    const nextCursor = rows.length === limit && last ? last.message.createdAt : null;
+    return { items, nextCursor };
+  }
+
+  // --- helpers ---
+
+  private async chatChannel(channelId: string) {
+    const [channel] = await this.db
+      .select({
+        id: schema.channels.id,
+        communityId: schema.channels.communityId,
+        type: schema.channels.type,
+      })
+      .from(schema.channels)
+      .where(eq(schema.channels.id, channelId))
+      .limit(1);
+    if (!channel) throw new NotFoundException('channel not found');
+    if (channel.type !== 'chat') throw new BadRequestException('not a chat channel');
+    return channel;
+  }
+
+  private async assertMember(communityId: string, actorId: string) {
+    const [m] = await this.db
+      .select({ id: schema.memberships.id })
+      .from(schema.memberships)
+      .where(
+        and(
+          eq(schema.memberships.communityId, communityId),
+          eq(schema.memberships.actorId, actorId),
+          eq(schema.memberships.status, 'active'),
+        ),
+      )
+      .limit(1);
+    if (!m) throw new ForbiddenException('must be a community member to chat here');
+  }
+
+  private async publish(communityId: string, channelId: string, message: unknown) {
+    const event: DomainEvent = {
+      name: DOMAIN_EVENTS.ChatMessageCreated,
+      id: uuidv7(),
+      occurredAt: new Date().toISOString(),
+      payload: { channelId, communityId, message },
+    };
+    try {
+      await this.bus.publish(event);
+    } catch {
+      /* best-effort — message is persisted; a dropped live ping is non-fatal */
+    }
+  }
+
+  private clampLimit(limit?: number | string): number {
+    const n = Number(limit ?? 30);
+    if (Number.isNaN(n)) return 30;
+    return Math.min(Math.max(Math.trunc(n), 1), 100);
+  }
+}

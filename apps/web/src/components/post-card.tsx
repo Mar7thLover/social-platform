@@ -1,0 +1,303 @@
+'use client';
+import { MessageSquare, MoreHorizontal, Pin, Repeat2, SmilePlus, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { api, type PostDto } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { EmojiLabel, useEmojis } from '@/lib/emojis';
+import { Avatar } from './avatar';
+
+const QUICK_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '😮', '😢', '👀', '🙏', '💯', '✨', '🚀'];
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return '刚刚';
+  if (m < 60) return `${m} 分钟前`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} 小时前`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `${d} 天前`;
+  return new Date(iso).toLocaleDateString('zh-CN');
+}
+
+export function PostCard({
+  post,
+  onToggleReaction,
+  onOpenProfile,
+  onOpenPost,
+  onUpdated,
+  onDeleted,
+}: {
+  post: PostDto;
+  onToggleReaction?: (post: PostDto, emoji: string) => void;
+  onOpenProfile?: (username: string) => void;
+  onOpenPost?: (id: string) => void;
+  onUpdated?: (post: PostDto) => void;
+  onDeleted?: (id: string) => void;
+}) {
+  const { user } = useAuth();
+  const { map: emojiMap } = useEmojis();
+  const author = post.author;
+  const name = author.displayName ?? author.username;
+  const openAuthor = onOpenProfile ? () => onOpenProfile(author.username) : undefined;
+  const openPost = onOpenPost ? () => onOpenPost(post.id) : undefined;
+  const isOwn = user?.actor.id === author.id;
+  const context = post.community
+    ? `${post.community.name}${post.channel ? ` · #${post.channel.slug}` : ''}`
+    : null;
+
+  return (
+    <article className="group px-4 py-4 transition-colors hover:bg-foreground/[0.02]">
+      <div className="flex gap-3">
+        <button onClick={openAuthor} className={onOpenProfile ? 'transition-opacity hover:opacity-80' : 'cursor-default'}>
+          <Avatar seed={author.handle} name={name} src={author.avatarUrl} className="h-11 w-11 text-base" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <button
+              onClick={openAuthor}
+              className={`font-semibold text-foreground ${onOpenProfile ? 'hover:underline' : 'cursor-default'}`}
+            >
+              {name}
+            </button>
+            <span className="truncate text-muted-foreground">{author.handle}</span>
+            <span className="text-muted-foreground">·</span>
+            <span className="text-muted-foreground">{timeAgo(post.createdAt)}</span>
+            {post.pinnedAt && (
+              <span className="flex items-center gap-0.5 text-xs text-primary">
+                <Pin className="h-3 w-3" /> 置顶
+              </span>
+            )}
+            <div className="ml-auto flex items-center gap-1">
+              {context && (
+                <span className="truncate rounded-full bg-secondary/70 px-2 py-0.5 text-xs text-muted-foreground">
+                  {context}
+                </span>
+              )}
+              {isOwn && (onUpdated || onDeleted) && (
+                <PostMenu post={post} onUpdated={onUpdated} onDeleted={onDeleted} />
+              )}
+            </div>
+          </div>
+
+          {post.title && (
+            <h2
+              onClick={openPost}
+              className={`mt-1.5 text-lg font-bold leading-snug ${openPost ? 'cursor-pointer' : ''}`}
+            >
+              {post.title}
+            </h2>
+          )}
+
+          <div
+            onClick={openPost}
+            className={`prose-content mt-1.5 break-words text-[15px] leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_h2]:mt-2 [&_h2]:text-base [&_h2]:font-bold [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_li]:ml-5 [&_li]:list-disc [&_p]:my-1 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-border [&_pre]:bg-secondary/60 [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:px-0 ${
+              openPost ? 'cursor-pointer' : ''
+            }`}
+            dangerouslySetInnerHTML={{ __html: post.contentHtml ?? '' }}
+          />
+
+          {post.media.length === 1 && post.media[0] && (
+            post.media[0].type === 'video' ? (
+              <video
+                src={post.media[0].url}
+                controls
+                className="mt-3 max-h-[32rem] w-full rounded-xl border border-border bg-black"
+              />
+            ) : (
+              <img
+                src={post.media[0].url}
+                alt={post.media[0].altText ?? ''}
+                loading="lazy"
+                width={post.media[0].width ?? undefined}
+                height={post.media[0].height ?? undefined}
+                style={
+                  post.media[0].width && post.media[0].height
+                    ? { aspectRatio: `${post.media[0].width} / ${post.media[0].height}` }
+                    : undefined
+                }
+                className="mt-3 max-h-[32rem] w-auto max-w-full rounded-xl border border-border bg-secondary/40"
+              />
+            )
+          )}
+          {post.media.length > 1 && (
+            <div className="mt-3 grid grid-cols-2 gap-1.5 overflow-hidden rounded-xl border border-border">
+              {post.media.map((m) =>
+                m.type === 'video' ? (
+                  <video key={m.id} src={m.url} controls className="h-44 w-full bg-black object-cover" />
+                ) : (
+                  <img key={m.id} src={m.url} alt={m.altText ?? ''} loading="lazy" className="h-44 w-full bg-secondary/40 object-cover" />
+                ),
+              )}
+            </div>
+          )}
+
+          {/* Reactions row */}
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-muted-foreground">
+            <button
+              onClick={openPost}
+              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <MessageSquare className="h-[18px] w-[18px]" />
+              {post.replyCount > 0 && post.replyCount}
+            </button>
+            <ActionPill icon={<Repeat2 className="h-[18px] w-[18px]" />} count={post.repostCount} hover="hover:bg-foreground/[0.06] hover:text-foreground" />
+            <span className="mx-1 h-5 w-px bg-border" />
+
+            {post.reactions.map((g) => (
+              <button
+                key={g.emoji}
+                onClick={() => onToggleReaction?.(post, g.emoji)}
+                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors ${
+                  g.me
+                    ? 'border-primary/40 bg-primary/10 text-primary'
+                    : 'border-border hover:bg-foreground/5 hover:text-foreground'
+                }`}
+              >
+                <EmojiLabel emoji={g.emoji} map={emojiMap} className="inline-block h-[16px] w-[16px] object-contain align-text-bottom" />
+                <span className="text-xs font-semibold">{g.count}</span>
+              </button>
+            ))}
+
+            {onToggleReaction && <ReactionPicker onPick={(e) => onToggleReaction(post, e)} />}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const { emojis } = useEmojis();
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        title="添加反应"
+        className="flex items-center rounded-full border border-border px-2 py-1 transition-colors hover:bg-foreground/5 hover:text-foreground"
+      >
+        <SmilePlus className="h-[18px] w-[18px]" />
+      </button>
+      {open && (
+        <>
+          <button aria-label="关闭" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-9 left-0 z-50 max-h-72 w-60 overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-2xl shadow-black/30">
+            <div className="flex flex-wrap gap-1">
+              {QUICK_EMOJIS.map((e) => (
+                <button
+                  key={e}
+                  onClick={() => {
+                    onPick(e);
+                    setOpen(false);
+                  }}
+                  className="rounded-lg p-1.5 text-xl leading-none transition-colors hover:bg-foreground/10"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+            {emojis.length > 0 && (
+              <>
+                <p className="px-1 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  自定义表情
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {emojis.map((ce) => (
+                    <button
+                      key={ce.id}
+                      title={`:${ce.shortcode}:`}
+                      onClick={() => {
+                        onPick(`:${ce.shortcode}:`);
+                        setOpen(false);
+                      }}
+                      className="rounded-lg p-1.5 transition-colors hover:bg-foreground/10"
+                    >
+                      <img src={ce.url} alt={ce.shortcode} className="h-6 w-6 object-contain" />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function PostMenu({
+  post,
+  onUpdated,
+  onDeleted,
+}: {
+  post: PostDto;
+  onUpdated?: (post: PostDto) => void;
+  onDeleted?: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  async function togglePin() {
+    setOpen(false);
+    try {
+      const updated = post.pinnedAt ? await api.unpinPost(post.id) : await api.pinPost(post.id);
+      onUpdated?.(updated);
+    } catch {
+      /* ignore */
+    }
+  }
+  async function remove() {
+    setOpen(false);
+    if (!window.confirm('删除这条帖子？')) return;
+    try {
+      await api.deletePost(post.id);
+      onDeleted?.(post.id);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+        title="更多"
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open && (
+        <>
+          <button aria-label="关闭" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-50 mt-1 w-36 rounded-xl border border-border bg-popover p-1 shadow-2xl shadow-black/30">
+            {onUpdated && (
+              <button
+                onClick={() => void togglePin()}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-foreground/5"
+              >
+                <Pin className="h-4 w-4" /> {post.pinnedAt ? '取消置顶' : '置顶到主页'}
+              </button>
+            )}
+            {onDeleted && (
+              <button
+                onClick={() => void remove()}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
+              >
+                <Trash2 className="h-4 w-4" /> 删除
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ActionPill({ icon, count, hover }: { icon: ReactNode; count: number; hover: string }) {
+  return (
+    <span className={`flex cursor-default items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${hover}`}>
+      {icon}
+      {count > 0 && count}
+    </span>
+  );
+}

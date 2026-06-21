@@ -1,0 +1,406 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { and, desc, eq, isNull, schema, sql } from '@social/db';
+import { DOMAIN_EVENTS, type DomainEvent } from '@social/types';
+import { v7 as uuidv7 } from 'uuid';
+import { BUS, type Publisher } from '../bus/bus.module';
+import { accountIdForActor } from '../common/accounts';
+import { recordActivity } from '../common/activity-log';
+import { renderMarkdown } from '../common/markdown';
+import { reactionGroupsForPosts } from '../common/reactions';
+import { serializePost } from '../common/serializers';
+import { postUri } from '../common/uris';
+import { CommunitiesService } from '../communities/communities.service';
+import { DB, type DbClient } from '../db/db.module';
+import { MediaService } from '../media/media.service';
+import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
+import { SearchService } from '../search/search.service';
+import type { CreatePostDto, ReactDto } from './dto';
+
+const DEFAULT_EMOJI = '👍';
+
+@Injectable()
+export class ContentService {
+  constructor(
+    @Inject(DB) private readonly db: DbClient,
+    private readonly config: ConfigService,
+    private readonly notifications: NotificationsService,
+    private readonly media: MediaService,
+    private readonly communities: CommunitiesService,
+    private readonly search: SearchService,
+    @Inject(BUS) private readonly bus: Publisher,
+  ) {}
+
+  private get domain(): string {
+    return this.config.getOrThrow<string>('INSTANCE_DOMAIN');
+  }
+
+  async createPost(currentActorId: string, dto: CreatePostDto) {
+    const domain = this.domain;
+
+    // Resolve placement: channelId wins and implies its community.
+    let communityId: string | null = null;
+    let channelId: string | null = null;
+    if (dto.channelId) {
+      const [channel] = await this.db
+        .select()
+        .from(schema.channels)
+        .where(eq(schema.channels.id, dto.channelId))
+        .limit(1);
+      if (!channel) throw new NotFoundException('channel not found');
+      channelId = channel.id;
+      communityId = channel.communityId;
+    } else if (dto.communitySlug) {
+      const [community] = await this.db
+        .select()
+        .from(schema.communities)
+        .where(eq(schema.communities.slug, dto.communitySlug.toLowerCase()))
+        .limit(1);
+      if (!community) throw new NotFoundException('community not found');
+      communityId = community.id;
+    }
+
+    if (communityId) {
+      await this.assertMembership(communityId, currentActorId);
+    }
+
+    // Threading.
+    let rootId: string | null = null;
+    let parentAuthorId: string | null = null;
+    if (dto.inReplyToId) {
+      const [parent] = await this.db
+        .select({
+          id: schema.posts.id,
+          rootId: schema.posts.rootId,
+          actorId: schema.posts.actorId,
+        })
+        .from(schema.posts)
+        .where(eq(schema.posts.id, dto.inReplyToId))
+        .limit(1);
+      if (!parent) throw new NotFoundException('parent post not found');
+      rootId = parent.rootId ?? parent.id;
+      parentAuthorId = parent.actorId;
+    }
+
+    const type = dto.type ?? (dto.title ? 'article' : 'note');
+    if (type === 'article' && !dto.title) {
+      throw new BadRequestException('articles require a title');
+    }
+
+    const id = uuidv7();
+    let notif: CreatedNotification | null = null;
+    await this.db.transaction(async (tx) => {
+      await tx.insert(schema.posts).values({
+        id,
+        actorId: currentActorId,
+        type,
+        uri: postUri(domain, id),
+        url: postUri(domain, id),
+        contentSource: dto.content,
+        contentHtml: renderMarkdown(dto.content),
+        contentFormat: 'markdown',
+        title: dto.title,
+        summary: dto.summary,
+        visibility: dto.visibility ?? 'public',
+        language: dto.language,
+        communityId,
+        channelId,
+        inReplyToId: dto.inReplyToId ?? null,
+        rootId,
+      });
+      await tx
+        .update(schema.actors)
+        .set({ postsCount: sql`${schema.actors.postsCount} + 1` })
+        .where(eq(schema.actors.id, currentActorId));
+      if (dto.inReplyToId) {
+        await tx
+          .update(schema.posts)
+          .set({ replyCount: sql`${schema.posts.replyCount} + 1` })
+          .where(eq(schema.posts.id, dto.inReplyToId));
+      }
+      if (dto.mediaIds?.length) {
+        await this.media.attachToPost(tx, currentActorId, dto.mediaIds, id);
+      }
+      await recordActivity(tx, domain, {
+        type: 'create',
+        actorId: currentActorId,
+        objectType: type === 'article' ? 'Article' : 'Note',
+        objectId: id,
+        objectUri: postUri(domain, id),
+      });
+
+      // Notify the parent author of a reply (skip self-replies).
+      if (parentAuthorId && parentAuthorId !== currentActorId) {
+        const recipientId = await accountIdForActor(tx, parentAuthorId);
+        if (recipientId) {
+          notif = await this.notifications.create(tx, {
+            accountId: recipientId,
+            type: 'reply',
+            actorId: currentActorId,
+            postId: id,
+          });
+        }
+      }
+    });
+
+    if (notif) await this.notifications.emitCreated(notif);
+
+    const serialized = await this.serialize(id, currentActorId);
+    // Top-level posts fan out live to the community room (replies stay out of feeds).
+    if (!dto.inReplyToId) {
+      await this.publishPostCreated(serialized, communityId, channelId);
+    }
+    void this.search.indexPost(id);
+    void this.search.indexActor(currentActorId);
+    return serialized;
+  }
+
+  /** Broadcast a newly created post onto the event bus for live timelines. Best-effort. */
+  private async publishPostCreated(
+    post: unknown,
+    communityId: string | null,
+    channelId: string | null,
+  ): Promise<void> {
+    const event: DomainEvent = {
+      name: DOMAIN_EVENTS.PostCreated,
+      id: uuidv7(),
+      occurredAt: new Date().toISOString(),
+      payload: { post, communityId, channelId },
+    };
+    try {
+      await this.bus.publish(event);
+    } catch {
+      /* best-effort — a dropped live update is non-fatal; the post is persisted */
+    }
+  }
+
+  async getPost(id: string, viewerActorId?: string) {
+    return this.serialize(id, viewerActorId);
+  }
+
+  async listReplies(id: string, viewerActorId?: string) {
+    const rows = await this.db
+      .select({ post: schema.posts, author: schema.actors })
+      .from(schema.posts)
+      .innerJoin(schema.actors, eq(schema.actors.id, schema.posts.actorId))
+      .where(and(eq(schema.posts.inReplyToId, id), isNull(schema.posts.deletedAt)))
+      .orderBy(desc(schema.posts.createdAt))
+      .limit(50);
+
+    const postIds = rows.map((r) => r.post.id);
+    const reactions = await reactionGroupsForPosts(this.db, postIds, viewerActorId);
+    const media = await this.media.forPosts(postIds);
+    return rows.map((r) =>
+      serializePost(r.post, r.author, {
+        reactions: reactions.get(r.post.id),
+        media: media.get(r.post.id),
+      }),
+    );
+  }
+
+  async deletePost(currentActorId: string, id: string) {
+    const [post] = await this.db
+      .select()
+      .from(schema.posts)
+      .where(eq(schema.posts.id, id))
+      .limit(1);
+    if (!post || post.deletedAt) throw new NotFoundException('post not found');
+    if (post.actorId !== currentActorId) {
+      const canModerate = post.communityId
+        ? await this.communities.isModerator(post.communityId, currentActorId)
+        : false;
+      if (!canModerate) throw new ForbiddenException('not your post');
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(schema.posts)
+        .set({ deletedAt: new Date() })
+        .where(eq(schema.posts.id, id));
+      await tx
+        .update(schema.actors)
+        .set({ postsCount: sql`GREATEST(${schema.actors.postsCount} - 1, 0)` })
+        .where(eq(schema.actors.id, post.actorId));
+      if (post.inReplyToId) {
+        await tx
+          .update(schema.posts)
+          .set({ replyCount: sql`GREATEST(${schema.posts.replyCount} - 1, 0)` })
+          .where(eq(schema.posts.id, post.inReplyToId));
+      }
+      await recordActivity(tx, this.domain, {
+        type: 'delete',
+        actorId: currentActorId,
+        objectType: 'Note',
+        objectId: id,
+        objectUri: post.uri,
+      });
+    });
+    void this.search.removePost(id);
+    return { deleted: true };
+  }
+
+  async setPinned(currentActorId: string, postId: string, pinned: boolean) {
+    const [post] = await this.db
+      .select({ id: schema.posts.id, actorId: schema.posts.actorId, deletedAt: schema.posts.deletedAt })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, postId))
+      .limit(1);
+    if (!post || post.deletedAt) throw new NotFoundException('post not found');
+    if (post.actorId !== currentActorId) throw new ForbiddenException('not your post');
+    await this.db
+      .update(schema.posts)
+      .set({ pinnedAt: pinned ? new Date() : null })
+      .where(eq(schema.posts.id, postId));
+    return this.serialize(postId, currentActorId);
+  }
+
+  async react(currentActorId: string, postId: string, dto: ReactDto) {
+    const emoji = dto.emoji?.trim() || DEFAULT_EMOJI;
+    const [post] = await this.db
+      .select({ id: schema.posts.id, actorId: schema.posts.actorId })
+      .from(schema.posts)
+      .where(and(eq(schema.posts.id, postId), isNull(schema.posts.deletedAt)))
+      .limit(1);
+    if (!post) throw new NotFoundException('post not found');
+
+    const [existing] = await this.db
+      .select({ id: schema.reactions.id })
+      .from(schema.reactions)
+      .where(
+        and(
+          eq(schema.reactions.actorId, currentActorId),
+          eq(schema.reactions.postId, postId),
+          eq(schema.reactions.emoji, emoji),
+        ),
+      )
+      .limit(1);
+    if (existing) return this.reactionSummary(postId, currentActorId);
+
+    let notif: CreatedNotification | null = null;
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(schema.reactions)
+        .values({ id: uuidv7(), actorId: currentActorId, postId, emoji });
+      await tx
+        .update(schema.posts)
+        .set({ reactionCount: sql`${schema.posts.reactionCount} + 1` })
+        .where(eq(schema.posts.id, postId));
+      await recordActivity(tx, this.domain, {
+        type: 'like',
+        actorId: currentActorId,
+        objectType: 'Note',
+        objectId: postId,
+      });
+
+      // Notify the post author of a reaction (skip self-reactions).
+      if (post.actorId !== currentActorId) {
+        const recipientId = await accountIdForActor(tx, post.actorId);
+        if (recipientId) {
+          notif = await this.notifications.create(tx, {
+            accountId: recipientId,
+            type: 'reaction',
+            actorId: currentActorId,
+            postId,
+            data: { emoji },
+          });
+        }
+      }
+    });
+
+    if (notif) await this.notifications.emitCreated(notif);
+    return this.reactionSummary(postId, currentActorId);
+  }
+
+  async unreact(currentActorId: string, postId: string, emoji?: string) {
+    const condition = emoji
+      ? and(
+          eq(schema.reactions.actorId, currentActorId),
+          eq(schema.reactions.postId, postId),
+          eq(schema.reactions.emoji, emoji),
+        )
+      : and(
+          eq(schema.reactions.actorId, currentActorId),
+          eq(schema.reactions.postId, postId),
+        );
+
+    const removed = await this.db.delete(schema.reactions).where(condition).returning({
+      id: schema.reactions.id,
+    });
+    if (removed.length > 0) {
+      await this.db
+        .update(schema.posts)
+        .set({ reactionCount: sql`GREATEST(${schema.posts.reactionCount} - ${removed.length}, 0)` })
+        .where(eq(schema.posts.id, postId));
+    }
+    return this.reactionSummary(postId, currentActorId);
+  }
+
+  // --- helpers ---
+
+  /** Fresh per-emoji reaction summary for a single post, from the viewer's perspective. */
+  private async reactionSummary(postId: string, viewerActorId: string) {
+    const groups = (await reactionGroupsForPosts(this.db, [postId], viewerActorId)).get(postId) ?? [];
+    return {
+      reactions: groups,
+      reactionCount: groups.reduce((sum, g) => sum + g.count, 0),
+      reacted: groups.some((g) => g.me),
+    };
+  }
+
+  private async serialize(id: string, viewerActorId?: string) {
+    const [row] = await this.db
+      .select({ post: schema.posts, author: schema.actors })
+      .from(schema.posts)
+      .innerJoin(schema.actors, eq(schema.actors.id, schema.posts.actorId))
+      .where(eq(schema.posts.id, id))
+      .limit(1);
+    if (!row || row.post.deletedAt) throw new NotFoundException('post not found');
+
+    let community = null;
+    if (row.post.communityId) {
+      [community] = await this.db
+        .select()
+        .from(schema.communities)
+        .where(eq(schema.communities.id, row.post.communityId))
+        .limit(1);
+    }
+    let channel = null;
+    if (row.post.channelId) {
+      [channel] = await this.db
+        .select()
+        .from(schema.channels)
+        .where(eq(schema.channels.id, row.post.channelId))
+        .limit(1);
+    }
+
+    const reactions = (await reactionGroupsForPosts(this.db, [id], viewerActorId)).get(id);
+    const media = await this.media.forPosts([id]);
+    return serializePost(row.post, row.author, {
+      community,
+      channel,
+      reactions,
+      media: media.get(id),
+    });
+  }
+
+  private async assertMembership(communityId: string, actorId: string) {
+    const [m] = await this.db
+      .select({ id: schema.memberships.id })
+      .from(schema.memberships)
+      .where(
+        and(
+          eq(schema.memberships.communityId, communityId),
+          eq(schema.memberships.actorId, actorId),
+          eq(schema.memberships.status, 'active'),
+        ),
+      )
+      .limit(1);
+    if (!m) throw new ForbiddenException('must be a community member to post here');
+  }
+}
