@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   description: 'Discord × Misskey 融合：兴趣社区、服务器/频道、时间线、媒体与 Markdown 长文。',
 };
 
-// Applies the saved theme before first paint to avoid a light/dark flash.
-const noFlashTheme = `try{var t=localStorage.getItem('social.theme')||'light';if(t==='dark')document.documentElement.classList.add('dark');}catch(e){}`;
+// Applies the saved theme + accent before first paint to avoid a flash.
+const noFlashTheme = `try{var d=document.documentElement;var t=localStorage.getItem('social.theme')||'light';if(t==='dark')d.classList.add('dark');d.setAttribute('data-accent',localStorage.getItem('social.accent')||'terracotta');}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -1,13 +1,15 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Check, ImagePlus, Loader2, Smile } from 'lucide-react';
+import { Check, ImagePlus, Loader2, Moon, Palette, Smile, Sun } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useEmojis } from '@/lib/emojis';
+import { ACCENTS, useTheme } from '@/lib/theme';
 import { Avatar } from './avatar';
 
 export function SettingsView() {
   const { user, refreshUser } = useAuth();
+  const { theme, accent, setTheme, setAccent } = useTheme();
   const { emojis, reload: reloadEmojis } = useEmojis();
   const [emShortcode, setEmShortcode] = useState('');
   const [emBusy, setEmBusy] = useState(false);
@@ -83,13 +85,13 @@ export function SettingsView() {
 
   return (
     <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col overflow-y-auto border-x border-border bg-card">
-      <header className="sticky top-0 z-10 flex h-16 items-center border-b border-border bg-card/80 px-5 backdrop-blur-xl">
-        <h1 className="text-[17px] font-bold">设置 · 编辑资料</h1>
+      <header className="glass sticky top-0 z-10 flex h-16 items-center border-b border-border px-5">
+        <h1 className="text-[17px] font-bold">设置</h1>
       </header>
 
       <div className="mx-auto w-full max-w-2xl p-5">
         {/* Header banner with edit */}
-        <div className="relative h-40 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary/70 via-violet-500/50 to-fuchsia-500/50">
+        <div className="relative h-40 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary/70 via-primary/40 to-amber-300/40">
           {headerUrl && <img src={headerUrl} alt="" className="h-full w-full object-cover" />}
           <button
             onClick={() => headerInput.current?.click()}
@@ -158,6 +160,49 @@ export function SettingsView() {
             )}
           </div>
         </div>
+
+        {/* Appearance: theme + accent */}
+        <section className="mt-8 border-t border-border pt-6">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+            <Palette className="h-4 w-4 text-primary" /> 外观
+          </h2>
+          <p className="mb-3 text-xs text-muted-foreground">主题与强调色立即生效，并保存在本设备。</p>
+
+          <div className="inline-flex rounded-xl border border-border bg-background p-1">
+            {(['light', 'dark'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTheme(t)}
+                className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  theme === t
+                    ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {t === 'light' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {t === 'light' ? '浅色' : '深色'}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-2.5 mt-5 text-xs font-medium text-muted-foreground">强调色</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {ACCENTS.map((a) => (
+              <button
+                key={a.id}
+                onClick={() => setAccent(a.id)}
+                title={a.label}
+                aria-label={a.label}
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-110 ${
+                  accent === a.id ? 'ring-2 ring-ring ring-offset-2 ring-offset-card' : ''
+                }`}
+                style={{ backgroundColor: a.swatch }}
+              >
+                {accent === a.id && <Check className="h-4 w-4 text-white" />}
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* Custom emoji */}
         <section className="mt-8 border-t border-border pt-6">

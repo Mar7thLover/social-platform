@@ -69,6 +69,74 @@
     --shadow-pop: 0 18px 50px -12px hsl(0 0% 0% / 0.6);
   }
 
+  /* --- Accent themes: swap the brand hue. Default (terracotta) is the base. --- */
+  [data-accent='ocean'] {
+    --primary: 205 72% 47%;
+    --ring: 205 72% 47%;
+    --accent: 205 70% 93%;
+    --accent-foreground: 205 68% 33%;
+  }
+  .dark[data-accent='ocean'] {
+    --primary: 205 76% 60%;
+    --ring: 205 76% 60%;
+    --accent: 205 42% 22%;
+    --accent-foreground: 205 70% 80%;
+  }
+
+  [data-accent='forest'] {
+    --primary: 152 48% 38%;
+    --ring: 152 48% 38%;
+    --accent: 150 44% 92%;
+    --accent-foreground: 152 50% 26%;
+  }
+  .dark[data-accent='forest'] {
+    --primary: 150 50% 52%;
+    --ring: 150 50% 52%;
+    --accent: 150 35% 20%;
+    --accent-foreground: 150 55% 78%;
+  }
+
+  [data-accent='grape'] {
+    --primary: 264 54% 56%;
+    --ring: 264 54% 56%;
+    --accent: 266 60% 95%;
+    --accent-foreground: 266 52% 44%;
+  }
+  .dark[data-accent='grape'] {
+    --primary: 266 70% 70%;
+    --ring: 266 70% 70%;
+    --accent: 266 38% 26%;
+    --accent-foreground: 266 70% 84%;
+  }
+
+  [data-accent='rose'] {
+    --primary: 344 68% 53%;
+    --ring: 344 68% 53%;
+    --accent: 344 72% 95%;
+    --accent-foreground: 344 62% 42%;
+  }
+  .dark[data-accent='rose'] {
+    --primary: 344 76% 66%;
+    --ring: 344 76% 66%;
+    --accent: 344 40% 26%;
+    --accent-foreground: 344 76% 84%;
+  }
+
+  [data-accent='amber'] {
+    --primary: 36 84% 50%;
+    --primary-foreground: 30 40% 12%;
+    --ring: 36 84% 50%;
+    --accent: 38 80% 92%;
+    --accent-foreground: 30 60% 32%;
+  }
+  .dark[data-accent='amber'] {
+    --primary: 38 88% 58%;
+    --primary-foreground: 30 40% 10%;
+    --ring: 38 88% 58%;
+    --accent: 36 45% 22%;
+    --accent-foreground: 38 85% 78%;
+  }
+
   * {
     border-color: hsl(var(--border));
   }

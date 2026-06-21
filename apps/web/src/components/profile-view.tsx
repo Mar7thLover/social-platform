@@ -161,7 +161,7 @@ export function ProfileView({
 
       {/* Banner with avatar overlapping its bottom edge */}
       <div className="relative shrink-0">
-        <div className="h-48 w-full overflow-hidden bg-gradient-to-br from-primary via-violet-500 to-fuchsia-500">
+        <div className="h-48 w-full overflow-hidden bg-gradient-to-br from-primary via-primary/55 to-amber-300/50">
           {a.headerUrl && (
             <img src={a.headerUrl} alt="" className="h-full w-full object-cover object-center" />
           )}

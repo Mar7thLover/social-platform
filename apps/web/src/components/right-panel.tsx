@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarCheck, Check, Flame, Moon, Sun, Sunrise, Users } from 'lucide-react';
 import { api, type CommunityDto, type MemberDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -131,11 +131,51 @@ function currentStreak(set: Set<string>, ref: Date): number {
   return n;
 }
 
+const CONFETTI_COLORS = ['#C4633F', '#E89015', '#329C6A', '#2389C9', '#8158CC', '#D6446E'];
+
+/** Tiny dependency-free confetti burst centered on an element. Respects reduced-motion. */
+function fireConfetti(anchor: HTMLElement | null) {
+  if (!anchor || typeof document === 'undefined') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const rect = anchor.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  for (let i = 0; i < 28; i++) {
+    const el = document.createElement('div');
+    const color = CONFETTI_COLORS[i % CONFETTI_COLORS.length] ?? '#C4633F';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 50 + Math.random() * 90;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist - 30;
+    const size = 6 + Math.random() * 6;
+    el.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${color};border-radius:2px;pointer-events:none;z-index:9999;will-change:transform,opacity;`;
+    document.body.appendChild(el);
+    const anim = el.animate(
+      [
+        { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${Math.random() * 360}deg)`,
+          opacity: 1,
+          offset: 0.7,
+        },
+        {
+          transform: `translate(calc(-50% + ${dx * 1.1}px), calc(-50% + ${dy + 170}px)) rotate(${Math.random() * 540}deg)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.21,.6,.35,1)' },
+    );
+    anim.onfinish = () => el.remove();
+  }
+}
+
 function CheckInCard() {
   const { user } = useAuth();
   const actorId = user?.actor.id;
   // null until read from storage, so the first paint is stable.
   const [dates, setDates] = useState<string[] | null>(null);
+  const [celebrate, setCelebrate] = useState<string | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!actorId) return;
@@ -158,6 +198,11 @@ function CheckInCard() {
     } catch {
       /* storage full / unavailable — keep in-memory state */
     }
+    fireConfetti(btnRef.current);
+    const newStreak = currentStreak(new Set(next), new Date());
+    const milestone = [365, 100, 30, 14, 7, 3].find((m) => newStreak === m);
+    setCelebrate(milestone ? `🎉 连续签到 ${milestone} 天！` : `✅ 已签到 · 连续 ${newStreak} 天`);
+    window.setTimeout(() => setCelebrate(null), 3200);
   }
 
   const loaded = dates !== null;
@@ -216,13 +261,20 @@ function CheckInCard() {
         })}
       </div>
 
+      {celebrate && (
+        <div className="mt-4 rounded-xl bg-accent px-3 py-2 text-center text-sm font-medium text-accent-foreground">
+          {celebrate}
+        </div>
+      )}
+
       <button
+        ref={btnRef}
         onClick={checkIn}
         disabled={!loaded || checkedToday}
         className={`mt-4 w-full rounded-xl py-2.5 text-sm font-semibold transition-all ${
           checkedToday
             ? 'cursor-default bg-secondary text-muted-foreground'
-            : 'bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:brightness-110 disabled:opacity-50'
+            : 'bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-50'
         }`}
       >
         {checkedToday ? '今日已签到 ✓' : '签 到'}
