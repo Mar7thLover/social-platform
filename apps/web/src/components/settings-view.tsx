@@ -1,9 +1,10 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Check, ImagePlus, Loader2, Moon, Palette, Smile, Sun } from 'lucide-react';
+import { Check, ImagePlus, Loader2, Moon, Palette, Smile, Sticker, Sun } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useEmojis } from '@/lib/emojis';
+import { useStickers } from '@/lib/stickers';
 import { ACCENTS, useTheme } from '@/lib/theme';
 import { Avatar } from './avatar';
 
@@ -11,6 +12,11 @@ export function SettingsView() {
   const { user, refreshUser } = useAuth();
   const { theme, accent, setTheme, setAccent } = useTheme();
   const { emojis, reload: reloadEmojis } = useEmojis();
+  const { stickers, reload: reloadStickers } = useStickers();
+  const [stName, setStName] = useState('');
+  const [stBusy, setStBusy] = useState(false);
+  const [stError, setStError] = useState<string | null>(null);
+  const stickerInput = useRef<HTMLInputElement>(null);
   const [emShortcode, setEmShortcode] = useState('');
   const [emBusy, setEmBusy] = useState(false);
   const [emError, setEmError] = useState<string | null>(null);
@@ -80,6 +86,26 @@ export function SettingsView() {
       setEmError(e instanceof Error ? e.message : '上传失败');
     } finally {
       setEmBusy(false);
+    }
+  }
+
+  async function addSticker(file?: File) {
+    if (!file) return;
+    const name = stName.trim();
+    if (name.length < 1) {
+      setStError('请先给贴纸起个名字');
+      return;
+    }
+    setStBusy(true);
+    setStError(null);
+    try {
+      await api.uploadSticker(name, file);
+      setStName('');
+      await reloadStickers();
+    } catch (e) {
+      setStError(e instanceof Error ? e.message : '上传失败');
+    } finally {
+      setStBusy(false);
     }
   }
 
@@ -242,6 +268,56 @@ export function SettingsView() {
                   <img src={ce.url} alt={ce.shortcode} className="h-5 w-5 object-contain" />
                   <span className="text-xs text-muted-foreground">:{ce.shortcode}:</span>
                 </span>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Stickers */}
+        <section className="mt-8 border-t border-border pt-6">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+            <Sticker className="h-4 w-4 text-primary" /> 贴纸
+          </h2>
+          <p className="mb-3 text-xs text-muted-foreground">
+            上传图片做成贴纸，可在聊天 / 私信里发送（实例共享）。支持透明 PNG、GIF。
+          </p>
+
+          <div className="flex items-center gap-2">
+            <input
+              value={stName}
+              onChange={(e) => setStName(e.target.value)}
+              placeholder="贴纸名字"
+              maxLength={64}
+              className="w-40 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none ring-ring focus:ring-2"
+            />
+            <input
+              ref={stickerInput}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => void addSticker(e.target.files?.[0])}
+            />
+            <button
+              onClick={() => stickerInput.current?.click()}
+              disabled={stBusy || !stName.trim()}
+              className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-40"
+            >
+              {stBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+              选图上传
+            </button>
+          </div>
+          {stError && <p className="mt-2 text-sm text-destructive">{stError}</p>}
+
+          {stickers.length > 0 && (
+            <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {stickers.map((s) => (
+                <div
+                  key={s.id}
+                  title={s.name}
+                  className="aspect-square rounded-xl border border-border bg-background p-2"
+                >
+                  <img src={s.url} alt={s.name} className="h-full w-full object-contain" />
+                </div>
               ))}
             </div>
           )}

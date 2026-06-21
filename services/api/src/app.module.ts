@@ -15,6 +15,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { SearchModule } from './search/search.module';
 import { SocialModule } from './social/social.module';
+import { StickersModule } from './stickers/stickers.module';
 import { TimelineModule } from './timeline/timeline.module';
 
 @Module({
@@ -35,6 +36,7 @@ import { TimelineModule } from './timeline/timeline.module';
     SearchModule,
     EmojisModule,
     CheckInModule,
+    StickersModule,
   ],
   controllers: [HealthController],
 })

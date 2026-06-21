@@ -5,6 +5,7 @@ import { AuthGate } from '@/components/auth-gate';
 import { useAuth } from '@/lib/auth';
 import { EmojiProvider } from '@/lib/emojis';
 import { SocketProvider } from '@/lib/socket';
+import { StickerProvider } from '@/lib/stickers';
 
 export default function HomePage() {
   const { user, loading } = useAuth();
@@ -20,7 +21,9 @@ export default function HomePage() {
   return user ? (
     <SocketProvider>
       <EmojiProvider>
-        <AppShell />
+        <StickerProvider>
+          <AppShell />
+        </StickerProvider>
       </EmojiProvider>
     </SocketProvider>
   ) : (

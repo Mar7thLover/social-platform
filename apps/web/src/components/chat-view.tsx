@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Hash, Loader2, SendHorizonal } from 'lucide-react';
 import { api, type ChannelDto, type ChatMessageDto } from '@/lib/api';
 import { useSocket } from '@/lib/socket';
+import { parseSticker, stickerMessage } from '@/lib/stickers';
 import { Avatar } from './avatar';
+import { StickerPicker } from './sticker-picker';
 
 function clockTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
@@ -69,6 +71,18 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
     }
   }
 
+  async function sendSticker(url: string) {
+    if (sending) return;
+    setSending(true);
+    try {
+      await api.sendMessage(channel.id, stickerMessage(url));
+    } catch {
+      /* ignore */
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
@@ -94,6 +108,7 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
         ) : (
           messages.map((m) => {
             const name = m.author.displayName ?? m.author.username;
+            const sticker = parseSticker(m.content);
             return (
               <div key={m.id} className="flex gap-3">
                 <Avatar seed={m.author.handle} name={name} src={m.author.avatarUrl} className="h-9 w-9 text-sm" />
@@ -102,9 +117,13 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
                     <span className="text-sm font-semibold">{name}</span>
                     <span className="text-xs text-muted-foreground">{clockTime(m.createdAt)}</span>
                   </div>
-                  <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
-                    {m.content}
-                  </p>
+                  {sticker ? (
+                    <img src={sticker} alt="贴纸" loading="lazy" className="mt-1 h-32 w-32 object-contain" />
+                  ) : (
+                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
+                      {m.content}
+                    </p>
+                  )}
                 </div>
               </div>
             );
@@ -115,6 +134,7 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
 
       <div className="border-t border-border p-3">
         <div className="flex items-end gap-2 rounded-2xl border border-border bg-background/60 px-3 py-2 focus-within:border-primary/50">
+          <StickerPicker onPick={(url) => void sendSticker(url)} disabled={sending} />
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}

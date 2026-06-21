@@ -220,6 +220,11 @@ export interface CheckInStatus {
   total: number;
   days: string[];
 }
+export interface Sticker {
+  id: string;
+  name: string;
+  url: string;
+}
 
 export const api = {
   register: (b: { username: string; email: string; password: string; displayName?: string }) =>
@@ -369,6 +374,30 @@ export const api = {
 
   checkInStatus: () => req<CheckInStatus>(API, '/check-in'),
   checkIn: () => req<CheckInStatus>(API, '/check-in', { method: 'POST' }),
+
+  listStickers: () => req<Sticker[]>(API, '/stickers'),
+  uploadSticker: async (name: string, file: File): Promise<Sticker> => {
+    const token = getToken();
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('file', file);
+    const res = await fetch(`${API}/stickers`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd,
+    });
+    if (!res.ok) {
+      let message = res.statusText;
+      try {
+        const b = (await res.json()) as { message?: string | string[] };
+        if (b.message) message = Array.isArray(b.message) ? b.message.join(', ') : b.message;
+      } catch {
+        /* non-JSON */
+      }
+      throw new ApiError(res.status, message);
+    }
+    return (await res.json()) as Sticker;
+  },
 
   listNotifications: (before?: string) =>
     req<NotificationPage>(API, `/notifications${before ? `?before=${encodeURIComponent(before)}` : ''}`),

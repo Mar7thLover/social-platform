@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, MessagesSquare, SendHorizonal } from 'lucide-react';
 import { api, type DmMessageDto, type DmThreadDto } from '@/lib/api';
 import { useSocket } from '@/lib/socket';
+import { parseSticker, stickerMessage } from '@/lib/stickers';
 import { Avatar } from './avatar';
+import { StickerPicker } from './sticker-picker';
 
 function clockTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
@@ -90,7 +92,11 @@ function ThreadList({ onOpen }: { onOpen: (id: string) => void }) {
                       )}
                     </div>
                     <p className="truncate text-sm text-muted-foreground">
-                      {t.lastMessage?.content ?? '开始对话'}
+                      {t.lastMessage
+                        ? parseSticker(t.lastMessage.content)
+                          ? '[贴纸]'
+                          : t.lastMessage.content
+                        : '开始对话'}
                     </p>
                   </div>
                 </button>
@@ -167,6 +173,18 @@ function ConversationPane({
     }
   }
 
+  async function sendSticker(url: string) {
+    if (sending) return;
+    setSending(true);
+    try {
+      await api.sendDm(threadId, stickerMessage(url));
+    } catch {
+      /* ignore */
+    } finally {
+      setSending(false);
+    }
+  }
+
   const name = other ? (other.displayName ?? other.username) : '对话';
 
   return (
@@ -199,6 +217,7 @@ function ConversationPane({
         ) : (
           messages.map((m) => {
             const author = m.author.displayName ?? m.author.username;
+            const sticker = parseSticker(m.content);
             return (
               <div key={m.id} className="flex gap-3">
                 <Avatar seed={m.author.handle} name={author} src={m.author.avatarUrl} className="h-9 w-9 text-sm" />
@@ -207,9 +226,13 @@ function ConversationPane({
                     <span className="text-sm font-semibold">{author}</span>
                     <span className="text-xs text-muted-foreground">{clockTime(m.createdAt)}</span>
                   </div>
-                  <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
-                    {m.content}
-                  </p>
+                  {sticker ? (
+                    <img src={sticker} alt="贴纸" loading="lazy" className="mt-1 h-32 w-32 object-contain" />
+                  ) : (
+                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
+                      {m.content}
+                    </p>
+                  )}
                 </div>
               </div>
             );
@@ -220,6 +243,7 @@ function ConversationPane({
 
       <div className="border-t border-border p-3">
         <div className="flex items-end gap-2 rounded-2xl border border-border bg-background/60 px-3 py-2 focus-within:border-primary/50">
+          <StickerPicker onPick={(url) => void sendSticker(url)} disabled={sending} />
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}

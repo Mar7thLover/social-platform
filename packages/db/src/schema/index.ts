@@ -9,6 +9,7 @@ export * from './chat';
 export * from './dm';
 export * from './emojis';
 export * from './checkin';
+export * from './stickers';
 export * from './federation';
 export * from './notifications';
 

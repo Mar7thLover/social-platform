@@ -43,6 +43,13 @@
       "when": 1782007874192,
       "tag": "0005_short_mole_man",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1782008278646,
+      "tag": "0006_brief_omega_sentinel",
+      "breakpoints": true
     }
   ]
 }
