@@ -3,6 +3,7 @@ import { MessageSquare, MoreHorizontal, Pin, Repeat2, SmilePlus, Trash2 } from '
 import { useState, type ReactNode } from 'react';
 import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { emojiBurst } from '@/lib/burst';
 import { EmojiLabel, useEmojis } from '@/lib/emojis';
 import { Avatar } from './avatar';
 
@@ -147,7 +148,10 @@ export function PostCard({
             {post.reactions.map((g) => (
               <button
                 key={g.emoji}
-                onClick={() => onToggleReaction?.(post, g.emoji)}
+                onClick={(ev) => {
+                  if (!g.me) emojiBurst(ev.currentTarget, g.emoji);
+                  onToggleReaction?.(post, g.emoji);
+                }}
                 className={`flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors ${
                   g.me
                     ? 'border-primary/40 bg-primary/10 text-primary'
@@ -187,7 +191,8 @@ function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
               {QUICK_EMOJIS.map((e) => (
                 <button
                   key={e}
-                  onClick={() => {
+                  onClick={(ev) => {
+                    emojiBurst(ev.currentTarget, e);
                     onPick(e);
                     setOpen(false);
                   }}
