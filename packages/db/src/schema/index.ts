@@ -8,6 +8,7 @@ export * from './content';
 export * from './chat';
 export * from './dm';
 export * from './emojis';
+export * from './checkin';
 export * from './federation';
 export * from './notifications';
 

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { BusModule } from './bus/bus.module';
 import { ChatModule } from './chat/chat.module';
+import { CheckInModule } from './checkin/checkin.module';
 import { CommunitiesModule } from './communities/communities.module';
 import { ContentModule } from './content/content.module';
 import { DbModule } from './db/db.module';
@@ -33,6 +34,7 @@ import { TimelineModule } from './timeline/timeline.module';
     DmModule,
     SearchModule,
     EmojisModule,
+    CheckInModule,
   ],
   controllers: [HealthController],
 })

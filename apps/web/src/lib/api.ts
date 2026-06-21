@@ -214,6 +214,12 @@ export interface CustomEmoji {
   url: string;
   category: string | null;
 }
+export interface CheckInStatus {
+  checkedToday: boolean;
+  streak: number;
+  total: number;
+  days: string[];
+}
 
 export const api = {
   register: (b: { username: string; email: string; password: string; displayName?: string }) =>
@@ -360,6 +366,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ content }),
     }),
+
+  checkInStatus: () => req<CheckInStatus>(API, '/check-in'),
+  checkIn: () => req<CheckInStatus>(API, '/check-in', { method: 'POST' }),
 
   listNotifications: (before?: string) =>
     req<NotificationPage>(API, `/notifications${before ? `?before=${encodeURIComponent(before)}` : ''}`),

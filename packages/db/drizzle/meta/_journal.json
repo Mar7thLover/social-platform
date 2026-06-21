@@ -36,6 +36,13 @@
       "when": 1782001120854,
       "tag": "0004_known_goblin_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1782007874192,
+      "tag": "0005_short_mole_man",
+      "breakpoints": true
     }
   ]
 }
