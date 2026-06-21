@@ -1,8 +1,9 @@
 'use client';
-import { Compass, Loader2, Users } from 'lucide-react';
+import { Compass, Users } from 'lucide-react';
 import type { CommunityDto, PostDto } from '@/lib/api';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
+import { FeedSkeleton } from './skeleton';
 
 export function ExploreView({
   communities,
@@ -66,9 +67,7 @@ export function ExploreView({
       <div className="border-t border-border">
         <h2 className="px-5 pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">全域动态</h2>
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" /> 加载中…
-          </div>
+          <FeedSkeleton count={4} />
         ) : posts.length === 0 ? (
           <div className="px-4 py-12 text-center text-sm text-muted-foreground">还没有公开帖子</div>
         ) : (

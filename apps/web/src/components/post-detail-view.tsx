@@ -1,10 +1,11 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
+import { FeedSkeleton } from './skeleton';
 
 export function PostDetailView({
   postId,
@@ -82,9 +83,7 @@ export function PostDetailView({
       </header>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" /> 加载中…
-        </div>
+        <FeedSkeleton count={3} />
       ) : !post ? (
         <div className="px-4 py-20 text-center text-sm text-muted-foreground">帖子不存在或已删除</div>
       ) : (

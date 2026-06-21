@@ -5,6 +5,7 @@ import { api, type MediaDto, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
+import { FeedSkeleton } from './skeleton';
 
 const MAX_MEDIA = 4;
 
@@ -176,9 +177,7 @@ export function Feed({
 
       <div className="flex-1 overflow-y-auto">
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" /> 加载中…
-          </div>
+          <FeedSkeleton />
         ) : posts.length === 0 ? (
           <div className="mx-auto max-w-xs px-4 py-20 text-center">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
