@@ -2,6 +2,7 @@
 import { Loader2, Search } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, type SearchResults } from '@/lib/api';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 
 export function SearchBox({
@@ -29,8 +30,8 @@ export function SearchBox({
       try {
         setResults(await api.search(q));
         setOpen(true);
-      } catch {
-        /* ignore */
+      } catch (e) {
+        toast.error(errorMessage(e, '搜索失败'));
       } finally {
         setLoading(false);
       }

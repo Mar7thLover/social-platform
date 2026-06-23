@@ -3,6 +3,7 @@ import { Bell } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type NotificationDto } from '@/lib/api';
 import { useSocket } from '@/lib/socket';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 
 function actorName(n: NotificationDto): string {
@@ -69,8 +70,8 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
         await api.markNotificationsRead();
         setUnread(0);
       }
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '通知加载失败'));
     } finally {
       setLoading(false);
     }

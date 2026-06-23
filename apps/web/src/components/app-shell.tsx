@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type ChannelDto, type CommunityDto, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { errorMessage, toast } from '@/lib/toast';
 import { useSocket } from '@/lib/socket';
 import { ChannelSidebar } from './channel-sidebar';
 import { ChatView } from './chat-view';
@@ -208,7 +209,8 @@ export function AppShell() {
         await loadFeed(selection);
         setNotice(null);
       } catch (err) {
-        setNotice(err instanceof ApiError ? err.message : '发布失败');
+        // Rethrow so the composer keeps the content for a retry; it shows a toast.
+        throw err instanceof ApiError ? err : new Error('发布失败');
       }
     },
     [selection, loadFeed],
@@ -225,8 +227,8 @@ export function AppShell() {
             : p,
         ),
       );
-    } catch {
-      /* ignore — leave current state */
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
     }
   }, []);
 

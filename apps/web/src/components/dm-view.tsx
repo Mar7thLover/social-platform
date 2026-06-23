@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, MessagesSquare, SendHorizonal } from 'lucide-react'
 import { api, type DmMessageDto, type DmThreadDto } from '@/lib/api';
 import { useSocket } from '@/lib/socket';
 import { parseSticker, stickerMessage } from '@/lib/stickers';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 import { StickerPicker } from './sticker-picker';
 
@@ -166,8 +167,8 @@ function ConversationPane({
     try {
       await api.sendDm(threadId, content);
       setText('');
-    } catch {
-      /* keep text for retry */
+    } catch (e) {
+      toast.error(errorMessage(e, '发送失败')); // keep the text for a retry
     } finally {
       setSending(false);
     }
@@ -178,8 +179,8 @@ function ConversationPane({
     setSending(true);
     try {
       await api.sendDm(threadId, stickerMessage(url));
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '发送失败'));
     } finally {
       setSending(false);
     }

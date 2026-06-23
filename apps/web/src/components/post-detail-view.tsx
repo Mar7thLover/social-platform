@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
 import { FeedSkeleton } from './skeleton';
@@ -52,8 +53,8 @@ export function PostDetailView({
           : p;
       setPost((p) => (p ? patch(p) : p));
       setReplies((prev) => prev.map(patch));
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
     }
   }, []);
 
@@ -66,8 +67,8 @@ export function PostDetailView({
       setText('');
       setReplies((prev) => [reply, ...prev]);
       setPost((p) => (p ? { ...p, replyCount: p.replyCount + 1 } : p));
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '回复失败')); // keep the text for a retry
     } finally {
       setBusy(false);
     }

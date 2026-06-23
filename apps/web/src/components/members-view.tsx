@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Shield, Tags } from 'lucide-react';
 import { api, type CommunityDto, type CommunityRoleDto, type MemberDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 
 const ROLE_RANK: Record<string, number> = { owner: 100, admin: 75, moderator: 50, member: 10 };
@@ -78,7 +79,8 @@ export function MembersView({
     try {
       if (has) await api.unassignRole(community.slug, roleId, actorId);
       else await api.assignRole(community.slug, roleId, actorId);
-    } catch {
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
       void load(); // resync on failure
     }
   }
@@ -87,7 +89,8 @@ export function MembersView({
     try {
       await api.setMemberRole(community.slug, actorId, role);
       setMembers((prev) => prev.map((m) => (m.actor.id === actorId ? { ...m, role } : m)));
-    } catch {
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
       void load(); // revert via reload on failure
     }
   }

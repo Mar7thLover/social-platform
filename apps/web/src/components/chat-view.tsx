@@ -4,6 +4,7 @@ import { Hash, Loader2, SendHorizonal } from 'lucide-react';
 import { api, type ChannelDto, type ChatMessageDto } from '@/lib/api';
 import { useSocket } from '@/lib/socket';
 import { parseSticker, stickerMessage } from '@/lib/stickers';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 import { StickerPicker } from './sticker-picker';
 
@@ -64,8 +65,8 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
     try {
       await api.sendMessage(channel.id, content);
       setText(''); // the realtime echo appends the message
-    } catch {
-      /* keep the text so the user can retry */
+    } catch (e) {
+      toast.error(errorMessage(e, '发送失败')); // keep the text for a retry
     } finally {
       setSending(false);
     }
@@ -76,8 +77,8 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
     setSending(true);
     try {
       await api.sendMessage(channel.id, stickerMessage(url));
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '发送失败'));
     } finally {
       setSending(false);
     }

@@ -5,6 +5,7 @@ import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { emojiBurst } from '@/lib/burst';
 import { EmojiLabel, useEmojis } from '@/lib/emojis';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '😮', '😢', '👀', '🙏', '💯', '✨', '🚀'];
@@ -247,8 +248,8 @@ function PostMenu({
     try {
       const updated = post.pinnedAt ? await api.unpinPost(post.id) : await api.pinPost(post.id);
       onUpdated?.(updated);
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
     }
   }
   async function remove() {
@@ -257,8 +258,9 @@ function PostMenu({
     try {
       await api.deletePost(post.id);
       onDeleted?.(post.id);
-    } catch {
-      /* ignore */
+      toast.success('帖子已删除');
+    } catch (e) {
+      toast.error(errorMessage(e, '删除失败'));
     }
   }
 

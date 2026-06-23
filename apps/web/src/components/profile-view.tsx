@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { CalendarDays, Loader2, Mail } from 'lucide-react';
 import { api, type PostDto, type ProfileDto } from '@/lib/api';
+import { errorMessage, toast } from '@/lib/toast';
 import { ActivityHeatmap } from './activity-heatmap';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
@@ -102,8 +103,9 @@ export function ProfileView({
     try {
       if (next) await api.follow(profile.actor.id);
       else await api.unfollowActor(profile.actor.id);
-    } catch {
+    } catch (e) {
       setProfile((p) => (p ? { ...p, following: !next } : p)); // revert
+      toast.error(errorMessage(e, '操作失败'));
     } finally {
       setBusy(false);
     }
@@ -120,8 +122,8 @@ export function ProfileView({
       setPosts((prev) => prev.map(patch));
       setPinned((prev) => prev.map(patch));
       setMedia((prev) => prev.map(patch));
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
     }
   }, []);
 

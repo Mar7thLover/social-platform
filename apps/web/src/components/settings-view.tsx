@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { useEmojis } from '@/lib/emojis';
 import { useStickers } from '@/lib/stickers';
 import { ACCENTS, useTheme } from '@/lib/theme';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 
 export function SettingsView() {
@@ -41,8 +42,8 @@ export function SettingsView() {
       const media = await api.uploadMedia(file);
       if (kind === 'avatar') setAvatarUrl(media.url);
       else setHeaderUrl(media.url);
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '图片上传失败'));
     } finally {
       setUploading(null);
     }
@@ -62,8 +63,8 @@ export function SettingsView() {
       await refreshUser();
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error(errorMessage(e, '保存失败'));
     } finally {
       setSaving(false);
     }

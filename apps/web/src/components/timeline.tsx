@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Image as ImageIcon, Loader2, Sparkles, Video, X } from 'lucide-react';
 import { api, type MediaDto, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
 import { FeedSkeleton } from './skeleton';
@@ -42,6 +43,7 @@ export function Feed({
   const [uploading, setUploading] = useState(false);
   const [visibility, setVisibility] = useState('public');
   const fileInput = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
 
   async function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(e.target.files ?? []);
@@ -54,8 +56,8 @@ export function Feed({
         const uploaded = await api.uploadMedia(file);
         setMedia((prev) => [...prev, uploaded]);
       }
-    } catch {
-      /* surfaced by the composer staying as-is; keep it simple */
+    } catch (e) {
+      toast.error(errorMessage(e, '媒体上传失败'));
     } finally {
       setUploading(false);
     }
@@ -66,9 +68,12 @@ export function Feed({
     if (!content || busy) return;
     setBusy(true);
     try {
+      // onCompose rethrows on failure, so content is preserved for a retry.
       await onCompose(content, media.map((m) => m.id), visibility);
       setText('');
       setMedia([]);
+    } catch (e) {
+      toast.error(errorMessage(e, '发布失败'));
     } finally {
       setBusy(false);
     }
@@ -132,8 +137,15 @@ export function Feed({
             <input
               ref={fileInput}
               type="file"
-              accept="image/*,video/*"
+              accept="image/*"
               multiple
+              hidden
+              onChange={(e) => void onPickFiles(e)}
+            />
+            <input
+              ref={videoInput}
+              type="file"
+              accept="video/*"
               hidden
               onChange={(e) => void onPickFiles(e)}
             />
@@ -141,11 +153,16 @@ export function Feed({
               <div className="-ml-1.5 flex items-center gap-0.5 text-muted-foreground">
                 <ComposerTool
                   icon={<ImageIcon className="h-[18px] w-[18px]" />}
+                  title="添加图片"
                   onClick={() => fileInput.current?.click()}
                   disabled={media.length >= MAX_MEDIA}
                 />
-                <ComposerTool icon={<Video className="h-[18px] w-[18px]" />} />
-                <ComposerTool icon={<Sparkles className="h-[18px] w-[18px]" />} />
+                <ComposerTool
+                  icon={<Video className="h-[18px] w-[18px]" />}
+                  title="添加视频"
+                  onClick={() => videoInput.current?.click()}
+                  disabled={media.length >= MAX_MEDIA}
+                />
                 <select
                   value={visibility}
                   onChange={(e) => setVisibility(e.target.value)}
@@ -210,15 +227,18 @@ function ComposerTool({
   icon,
   onClick,
   disabled,
+  title,
 }: {
   icon: ReactNode;
   onClick?: () => void;
   disabled?: boolean;
+  title?: string;
 }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
+      title={title}
       className="rounded-full p-2 transition-colors hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
     >
       {icon}
