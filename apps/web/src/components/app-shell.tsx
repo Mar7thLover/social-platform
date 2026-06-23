@@ -12,6 +12,7 @@ import { MembersView } from './members-view';
 import { PostDetailView } from './post-detail-view';
 import { ProfileView } from './profile-view';
 import { RightPanel } from './right-panel';
+import { RolesView } from './roles-view';
 import { ServerRail } from './server-rail';
 import { SettingsView } from './settings-view';
 
@@ -23,7 +24,8 @@ export type Selection =
   | { kind: 'settings' }
   | { kind: 'dm'; threadId?: string }
   | { kind: 'post'; postId: string }
-  | { kind: 'members'; community: CommunityDto };
+  | { kind: 'members'; community: CommunityDto }
+  | { kind: 'roles'; community: CommunityDto };
 
 export function AppShell() {
   const { user } = useAuth();
@@ -109,6 +111,10 @@ export function AppShell() {
     (community: CommunityDto) => setSelection({ kind: 'members', community }),
     [],
   );
+  const selectRoles = useCallback(
+    (community: CommunityDto) => setSelection({ kind: 'roles', community }),
+    [],
+  );
 
   const openDmWith = useCallback(async (actorId: string) => {
     try {
@@ -122,7 +128,7 @@ export function AppShell() {
   const selectChannel = useCallback((channel: ChannelDto | null) => {
     setSelection((prev) => {
       if (prev.kind === 'community') return { ...prev, channel: channel ?? undefined };
-      if (prev.kind === 'members')
+      if (prev.kind === 'members' || prev.kind === 'roles')
         return { kind: 'community', community: prev.community, channel: channel ?? undefined };
       return prev;
     });
@@ -256,12 +262,15 @@ export function AppShell() {
         onLeave={(slug) => void leave(slug)}
         onSelectChannel={selectChannel}
         onOpenMembers={selectMembers}
+        onOpenRoles={selectRoles}
         onOpenProfile={selectProfile}
         onOpenDm={() => selectDm()}
         onOpenSettings={selectSettings}
       />
       {selection.kind === 'members' ? (
         <MembersView community={selection.community} onOpenProfile={selectProfile} />
+      ) : selection.kind === 'roles' ? (
+        <RolesView community={selection.community} />
       ) : selection.kind === 'settings' ? (
         <SettingsView />
       ) : selection.kind === 'dm' ? (

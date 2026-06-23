@@ -8,6 +8,7 @@ import {
   Mail,
   MessageCircle,
   MessagesSquare,
+  Shield,
   Users,
   Video,
   type LucideIcon,
@@ -36,6 +37,7 @@ export function ChannelSidebar({
   onLeave,
   onSelectChannel,
   onOpenMembers,
+  onOpenRoles,
   onOpenProfile,
   onOpenDm,
   onOpenSettings,
@@ -48,14 +50,19 @@ export function ChannelSidebar({
   onLeave: (slug: string) => void;
   onSelectChannel: (channel: ChannelDto | null) => void;
   onOpenMembers: (community: CommunityDto) => void;
+  onOpenRoles: (community: CommunityDto) => void;
   onOpenProfile: (username: string) => void;
   onOpenDm: () => void;
   onOpenSettings: () => void;
 }) {
   const community: CommunityDto | null =
-    selection.kind === 'community' || selection.kind === 'members' ? selection.community : null;
+    selection.kind === 'community' || selection.kind === 'members' || selection.kind === 'roles'
+      ? selection.community
+      : null;
   const activeChannelId = selection.kind === 'community' ? selection.channel?.id : undefined;
   const membersActive = selection.kind === 'members';
+  const rolesActive = selection.kind === 'roles';
+  const canManageRoles = community?.myRole === 'owner' || community?.myRole === 'admin';
 
   return (
     <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-border bg-card/30 md:flex">
@@ -132,6 +139,18 @@ export function ChannelSidebar({
               >
                 <Users className={`h-4 w-4 shrink-0 ${membersActive ? 'text-primary' : ''}`} /> 成员
               </button>
+              {canManageRoles && (
+                <button
+                  onClick={() => onOpenRoles(community)}
+                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+                    rolesActive
+                      ? 'bg-primary/15 font-medium text-foreground'
+                      : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
+                  }`}
+                >
+                  <Shield className={`h-4 w-4 shrink-0 ${rolesActive ? 'text-primary' : ''}`} /> 身份组
+                </button>
+              )}
 
               <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 频道

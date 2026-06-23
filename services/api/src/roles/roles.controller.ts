@@ -24,6 +24,13 @@ export class RolesController {
     return this.roles.listRoles(slug);
   }
 
+  // Roles held by a specific member. Ordered before ':roleId' routes is moot for
+  // GET (no GET ':roleId'), but keeps the member sub-resource explicit.
+  @Get('members/:actorId')
+  memberRoles(@Param('slug') slug: string, @Param('actorId', ParseUUIDPipe) actorId: string) {
+    return this.roles.listMemberRoles(slug, actorId);
+  }
+
   @Post()
   @UseGuards(JwtAuthGuard)
   create(

@@ -102,6 +102,14 @@ export interface MemberDto {
   joinedAt: string;
   actor: ActorDto;
 }
+export interface CommunityRoleDto {
+  id: string;
+  name: string;
+  color: string | null;
+  position: number;
+  permissions: string[];
+  isDefault: boolean;
+}
 export interface MediaDto {
   id: string;
   type: string;
@@ -246,6 +254,40 @@ export const api = {
     req<{ role: string }>(API, `/communities/${slug}/members/${actorId}`, {
       method: 'PATCH',
       body: JSON.stringify({ role }),
+    }),
+
+  // --- custom roles (身份组) ---
+  listRoles: (slug: string) => req<CommunityRoleDto[]>(API, `/communities/${slug}/roles`),
+  createRole: (slug: string, b: { name: string; color?: string; permissions?: string[] }) =>
+    req<CommunityRoleDto>(API, `/communities/${slug}/roles`, {
+      method: 'POST',
+      body: JSON.stringify(b),
+    }),
+  updateRole: (
+    slug: string,
+    roleId: string,
+    b: { name?: string; color?: string | null; permissions?: string[] },
+  ) =>
+    req<CommunityRoleDto>(API, `/communities/${slug}/roles/${roleId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(b),
+    }),
+  deleteRole: (slug: string, roleId: string) =>
+    req<{ deleted: boolean }>(API, `/communities/${slug}/roles/${roleId}`, { method: 'DELETE' }),
+  reorderRoles: (slug: string, order: { id: string; position: number }[]) =>
+    req<CommunityRoleDto[]>(API, `/communities/${slug}/roles/reorder`, {
+      method: 'PATCH',
+      body: JSON.stringify({ order }),
+    }),
+  memberRoles: (slug: string, actorId: string) =>
+    req<CommunityRoleDto[]>(API, `/communities/${slug}/roles/members/${actorId}`),
+  assignRole: (slug: string, roleId: string, actorId: string) =>
+    req<{ assigned: boolean }>(API, `/communities/${slug}/roles/${roleId}/members/${actorId}`, {
+      method: 'PUT',
+    }),
+  unassignRole: (slug: string, roleId: string, actorId: string) =>
+    req<{ assigned: boolean }>(API, `/communities/${slug}/roles/${roleId}/members/${actorId}`, {
+      method: 'DELETE',
     }),
 
   getPost: (id: string) => req<PostDto>(API, `/posts/${id}`),

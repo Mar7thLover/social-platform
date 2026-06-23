@@ -1,7 +1,7 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Shield } from 'lucide-react';
-import { api, type CommunityDto, type MemberDto } from '@/lib/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2, Shield, Tags } from 'lucide-react';
+import { api, type CommunityDto, type CommunityRoleDto, type MemberDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Avatar } from './avatar';
 
@@ -29,6 +29,10 @@ export function MembersView({
   const { user } = useAuth();
   const [members, setMembers] = useState<MemberDto[]>([]);
   const [loading, setLoading] = useState(true);
+  // Custom roles (身份组) for badge display + assignment.
+  const [roles, setRoles] = useState<CommunityRoleDto[]>([]);
+  const [memberRoleIds, setMemberRoleIds] = useState<Record<string, string[]>>({});
+  const [openRolePicker, setOpenRolePicker] = useState<string | null>(null);
 
   const myRole = community.myRole ?? null;
   const myRank = myRole ? (ROLE_RANK[myRole] ?? 0) : 0;
@@ -37,7 +41,22 @@ export function MembersView({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setMembers(await api.listMembers(community.slug));
+      const list = await api.listMembers(community.slug);
+      setMembers(list);
+      // Pull custom roles + each member's assignments (best-effort, parallel).
+      const customRoles = (await api.listRoles(community.slug)).filter((r) => !r.isDefault);
+      setRoles(customRoles);
+      const entries = await Promise.all(
+        list.map(async (m) => {
+          try {
+            const mr = await api.memberRoles(community.slug, m.actor.id);
+            return [m.actor.id, mr.map((r) => r.id)] as const;
+          } catch {
+            return [m.actor.id, []] as const;
+          }
+        }),
+      );
+      setMemberRoleIds(Object.fromEntries(entries));
     } catch {
       /* ignore */
     } finally {
@@ -48,6 +67,21 @@ export function MembersView({
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function toggleMemberRole(actorId: string, roleId: string) {
+    const has = (memberRoleIds[actorId] ?? []).includes(roleId);
+    // optimistic
+    setMemberRoleIds((prev) => {
+      const cur = prev[actorId] ?? [];
+      return { ...prev, [actorId]: has ? cur.filter((id) => id !== roleId) : [...cur, roleId] };
+    });
+    try {
+      if (has) await api.unassignRole(community.slug, roleId, actorId);
+      else await api.assignRole(community.slug, roleId, actorId);
+    } catch {
+      void load(); // resync on failure
+    }
+  }
 
   async function changeRole(actorId: string, role: string) {
     try {
@@ -96,8 +130,47 @@ export function MembersView({
                   >
                     {name}
                   </button>
-                  <p className="truncate text-xs text-muted-foreground">{m.actor.handle}</p>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <p className="truncate text-xs text-muted-foreground">{m.actor.handle}</p>
+                    {(memberRoleIds[m.actor.id] ?? []).map((rid) => {
+                      const r = roles.find((x) => x.id === rid);
+                      if (!r) return null;
+                      return (
+                        <span
+                          key={rid}
+                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                          style={{
+                            color: r.color ?? undefined,
+                            backgroundColor: `${r.color ?? '#94a3b8'}1f`,
+                          }}
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: r.color ?? '#94a3b8' }} />
+                          {r.name}
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {canManage && roles.length > 0 && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setOpenRolePicker((cur) => (cur === m.actor.id ? null : m.actor.id))}
+                      title="分配身份组"
+                      className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                    >
+                      <Tags className="h-4 w-4" />
+                    </button>
+                    {openRolePicker === m.actor.id && (
+                      <RolePicker
+                        roles={roles}
+                        active={memberRoleIds[m.actor.id] ?? []}
+                        onToggle={(rid) => void toggleMemberRole(m.actor.id, rid)}
+                        onClose={() => setOpenRolePicker(null)}
+                      />
+                    )}
+                  </div>
+                )}
                 {editable ? (
                   <select
                     value={m.role}
@@ -122,5 +195,50 @@ export function MembersView({
         </div>
       )}
     </main>
+  );
+}
+
+function RolePicker({
+  roles,
+  active,
+  onToggle,
+  onClose,
+}: {
+  roles: CommunityRoleDto[];
+  active: string[];
+  onToggle: (roleId: string) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [onClose]);
+
+  return (
+    <div
+      ref={ref}
+      className="absolute right-0 top-9 z-20 w-48 rounded-xl border border-border bg-card p-1.5 shadow-lg"
+    >
+      <p className="px-2 py-1 text-xs font-semibold text-muted-foreground">身份组</p>
+      <div className="max-h-60 overflow-y-auto">
+        {roles.map((r) => {
+          const on = active.includes(r.id);
+          return (
+            <label
+              key={r.id}
+              className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-foreground/5"
+            >
+              <input type="checkbox" checked={on} onChange={() => onToggle(r.id)} className="h-3.5 w-3.5 accent-primary" />
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color ?? '#94a3b8' }} />
+              <span className="truncate">{r.name}</span>
+            </label>
+          );
+        })}
+      </div>
+    </div>
   );
 }
