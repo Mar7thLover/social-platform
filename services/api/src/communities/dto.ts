@@ -63,6 +63,18 @@ export class SetMemberRoleDto {
   role!: MembershipRole;
 }
 
+export class UpdateChannelDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  topic?: string;
+}
+
 export class CreateChannelDto {
   @IsString()
   @MaxLength(80)

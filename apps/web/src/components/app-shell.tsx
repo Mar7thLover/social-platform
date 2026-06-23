@@ -294,6 +294,10 @@ export function AppShell() {
         <ServerSettingsView
           community={selection.community}
           onSaved={(slug) => void refreshCommunity(slug)}
+          onDeleted={() => {
+            setSelection({ kind: 'home' });
+            void loadCommunities();
+          }}
         />
       ) : selection.kind === 'settings' ? (
         <SettingsView />

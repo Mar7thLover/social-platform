@@ -17,7 +17,12 @@ import { communityActorUris } from '../common/uris';
 import { DB, type DbClient } from '../db/db.module';
 import { PermissionsService } from '../permissions/permissions.service';
 import { SearchService } from '../search/search.service';
-import type { CreateChannelDto, CreateCommunityDto, UpdateCommunityDto } from './dto';
+import type {
+  CreateChannelDto,
+  CreateCommunityDto,
+  UpdateChannelDto,
+  UpdateCommunityDto,
+} from './dto';
 
 function slugify(name: string): string {
   const base = name
@@ -419,6 +424,86 @@ export class CommunitiesService {
     return serializeChannel(channel!);
   }
 
+  async updateChannel(
+    currentActorId: string,
+    slug: string,
+    channelId: string,
+    dto: UpdateChannelDto,
+  ) {
+    const community = await this.findCommunityRow(slug);
+    await this.permissions.assert(community.id, currentActorId, 'MANAGE_CHANNELS');
+    const channel = await this.findChannelRow(community.id, channelId);
+
+    const patch: Partial<typeof schema.channels.$inferInsert> = {};
+    if (dto.name !== undefined) patch.name = dto.name;
+    if (dto.topic !== undefined) patch.topic = dto.topic;
+    if (Object.keys(patch).length === 0) return serializeChannel(channel);
+
+    const [updated] = await this.db
+      .update(schema.channels)
+      .set(patch)
+      .where(eq(schema.channels.id, channel.id))
+      .returning();
+    return serializeChannel(updated!);
+  }
+
+  async deleteChannel(currentActorId: string, slug: string, channelId: string) {
+    const community = await this.findCommunityRow(slug);
+    await this.permissions.assert(community.id, currentActorId, 'MANAGE_CHANNELS');
+    const channel = await this.findChannelRow(community.id, channelId);
+    if (channel.isDefault) {
+      throw new BadRequestException('cannot delete the default channel — set another default first');
+    }
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.channels)
+      .where(eq(schema.channels.communityId, community.id));
+    if ((countRows[0]?.count ?? 0) <= 1) {
+      throw new BadRequestException('a community must keep at least one channel');
+    }
+    await this.db.delete(schema.channels).where(eq(schema.channels.id, channel.id));
+    return { deleted: true };
+  }
+
+  async setDefaultChannel(currentActorId: string, slug: string, channelId: string) {
+    const community = await this.findCommunityRow(slug);
+    await this.permissions.assert(community.id, currentActorId, 'MANAGE_CHANNELS');
+    const channel = await this.findChannelRow(community.id, channelId);
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(schema.channels)
+        .set({ isDefault: false })
+        .where(
+          and(
+            eq(schema.channels.communityId, community.id),
+            eq(schema.channels.isDefault, true),
+          ),
+        );
+      await tx
+        .update(schema.channels)
+        .set({ isDefault: true })
+        .where(eq(schema.channels.id, channel.id));
+    });
+    return { defaultChannelId: channel.id };
+  }
+
+  /** Permanently delete a community (owner only). Cascades channels/memberships/roles. */
+  async deleteCommunity(currentActorId: string, slug: string) {
+    const community = await this.findCommunityRow(slug);
+    if (community.ownerActorId !== currentActorId) {
+      throw new ForbiddenException('only the owner can delete the community');
+    }
+    await this.db.transaction(async (tx) => {
+      // Community FK cascades drop channels/memberships/roles; the backing actor
+      // is removed too so its handle frees up. Posts keep (communityId → null).
+      await tx.delete(schema.communities).where(eq(schema.communities.id, community.id));
+      await tx.delete(schema.actors).where(eq(schema.actors.id, community.actorId));
+    });
+    void this.search.removeActor(community.actorId);
+    return { deleted: true };
+  }
+
   // --- helpers ---
 
   private async findCommunityRow(slug: string) {
@@ -429,6 +514,16 @@ export class CommunitiesService {
       .limit(1);
     if (!community) throw new NotFoundException('community not found');
     return community;
+  }
+
+  private async findChannelRow(communityId: string, channelId: string) {
+    const [channel] = await this.db
+      .select()
+      .from(schema.channels)
+      .where(and(eq(schema.channels.id, channelId), eq(schema.channels.communityId, communityId)))
+      .limit(1);
+    if (!channel) throw new NotFoundException('channel not found');
+    return channel;
   }
 
   private async assertRole(communityId: string, actorId: string, min: MembershipRole) {

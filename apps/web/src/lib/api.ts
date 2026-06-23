@@ -266,6 +266,26 @@ export const api = {
     req<{ status: string }>(API, `/communities/${slug}/join`, { method: 'POST' }),
   leaveCommunity: (slug: string) =>
     req<{ left: boolean }>(API, `/communities/${slug}/leave`, { method: 'DELETE' }),
+  deleteCommunity: (slug: string) =>
+    req<{ deleted: boolean }>(API, `/communities/${slug}`, { method: 'DELETE' }),
+  createChannel: (slug: string, b: { name: string; type: string; topic?: string }) =>
+    req<ChannelDto>(API, `/communities/${slug}/channels`, {
+      method: 'POST',
+      body: JSON.stringify(b),
+    }),
+  updateChannel: (slug: string, channelId: string, b: { name?: string; topic?: string }) =>
+    req<ChannelDto>(API, `/communities/${slug}/channels/${channelId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(b),
+    }),
+  deleteChannel: (slug: string, channelId: string) =>
+    req<{ deleted: boolean }>(API, `/communities/${slug}/channels/${channelId}`, {
+      method: 'DELETE',
+    }),
+  setDefaultChannel: (slug: string, channelId: string) =>
+    req<{ defaultChannelId: string }>(API, `/communities/${slug}/channels/${channelId}/default`, {
+      method: 'POST',
+    }),
   listMembers: (slug: string) => req<MemberDto[]>(API, `/communities/${slug}/members`),
   setMemberRole: (slug: string, actorId: string, role: string) =>
     req<{ role: string }>(API, `/communities/${slug}/members/${actorId}`, {

@@ -17,7 +17,13 @@ import {
   type JwtPayload,
 } from '../auth/jwt-auth.guard';
 import { CommunitiesService } from './communities.service';
-import { CreateChannelDto, CreateCommunityDto, SetMemberRoleDto, UpdateCommunityDto } from './dto';
+import {
+  CreateChannelDto,
+  CreateCommunityDto,
+  SetMemberRoleDto,
+  UpdateChannelDto,
+  UpdateCommunityDto,
+} from './dto';
 
 @Controller('communities')
 export class CommunitiesController {
@@ -68,6 +74,43 @@ export class CommunitiesController {
     @Body() dto: CreateChannelDto,
   ) {
     return this.communities.createChannel(this.actorId(user), slug, dto);
+  }
+
+  @Patch(':slug/channels/:channelId')
+  @UseGuards(JwtAuthGuard)
+  updateChannel(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('slug') slug: string,
+    @Param('channelId', ParseUUIDPipe) channelId: string,
+    @Body() dto: UpdateChannelDto,
+  ) {
+    return this.communities.updateChannel(this.actorId(user), slug, channelId, dto);
+  }
+
+  @Delete(':slug/channels/:channelId')
+  @UseGuards(JwtAuthGuard)
+  deleteChannel(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('slug') slug: string,
+    @Param('channelId', ParseUUIDPipe) channelId: string,
+  ) {
+    return this.communities.deleteChannel(this.actorId(user), slug, channelId);
+  }
+
+  @Post(':slug/channels/:channelId/default')
+  @UseGuards(JwtAuthGuard)
+  setDefaultChannel(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('slug') slug: string,
+    @Param('channelId', ParseUUIDPipe) channelId: string,
+  ) {
+    return this.communities.setDefaultChannel(this.actorId(user), slug, channelId);
+  }
+
+  @Delete(':slug')
+  @UseGuards(JwtAuthGuard)
+  deleteCommunity(@CurrentUser() user: JwtPayload | undefined, @Param('slug') slug: string) {
+    return this.communities.deleteCommunity(this.actorId(user), slug);
   }
 
   @Patch(':slug/members/:actorId')

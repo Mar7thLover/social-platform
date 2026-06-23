@@ -110,6 +110,15 @@ export class SearchService implements OnModuleInit {
     }
   }
 
+  async removeActor(actorId: string): Promise<void> {
+    if (!this.enabled || !this.client) return;
+    try {
+      await this.client.index('actors').deleteDocument(actorId);
+    } catch {
+      /* ignore */
+    }
+  }
+
   // --- internals ---
 
   private async ensureIndexes() {
