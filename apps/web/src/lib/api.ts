@@ -144,6 +144,9 @@ export interface PostDto {
   reactionCount: number;
   repostCount: number;
   reacted: boolean;
+  reposted: boolean;
+  repostOfId: string | null;
+  repostOf: PostDto | null;
   author: ActorDto;
   community: { id: string; slug: string; name: string } | null;
   channel: ChannelDto | null;
@@ -295,6 +298,8 @@ export const api = {
   deletePost: (id: string) => req<{ deleted: boolean }>(API, `/posts/${id}`, { method: 'DELETE' }),
   pinPost: (id: string) => req<PostDto>(API, `/posts/${id}/pin`, { method: 'POST' }),
   unpinPost: (id: string) => req<PostDto>(API, `/posts/${id}/pin`, { method: 'DELETE' }),
+  repost: (id: string) => req<PostDto>(API, `/posts/${id}/repost`, { method: 'POST' }),
+  unrepost: (id: string) => req<PostDto>(API, `/posts/${id}/repost`, { method: 'DELETE' }),
 
   search: (q: string) => req<SearchResults>(API, `/search?q=${encodeURIComponent(q)}`),
 

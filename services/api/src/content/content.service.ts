@@ -14,6 +14,7 @@ import { accountIdForActor } from '../common/accounts';
 import { recordActivity } from '../common/activity-log';
 import { renderMarkdown } from '../common/markdown';
 import { reactionGroupsForPosts } from '../common/reactions';
+import { hydrateReposts } from '../common/reposts';
 import { serializePost } from '../common/serializers';
 import { postUri } from '../common/uris';
 import { CommunitiesService } from '../communities/communities.service';
@@ -223,10 +224,18 @@ export class ContentService {
         .update(schema.posts)
         .set({ deletedAt: new Date() })
         .where(eq(schema.posts.id, id));
-      await tx
-        .update(schema.actors)
-        .set({ postsCount: sql`GREATEST(${schema.actors.postsCount} - 1, 0)` })
-        .where(eq(schema.actors.id, post.actorId));
+      if (post.repostOfId) {
+        // Reposts don't count toward postsCount; just unwind the boost counter.
+        await tx
+          .update(schema.posts)
+          .set({ repostCount: sql`GREATEST(${schema.posts.repostCount} - 1, 0)` })
+          .where(eq(schema.posts.id, post.repostOfId));
+      } else {
+        await tx
+          .update(schema.actors)
+          .set({ postsCount: sql`GREATEST(${schema.actors.postsCount} - 1, 0)` })
+          .where(eq(schema.actors.id, post.actorId));
+      }
       if (post.inReplyToId) {
         await tx
           .update(schema.posts)
@@ -341,6 +350,96 @@ export class ContentService {
     return this.reactionSummary(postId, currentActorId);
   }
 
+  /**
+   * Repost ("转发") a post: creates a lightweight content-less post row pointing
+   * at the target via `repostOfId`, so it surfaces in followers' home timelines.
+   * Idempotent — reposting again returns the existing one.
+   */
+  async repost(currentActorId: string, postId: string) {
+    const domain = this.domain;
+    const [target] = await this.db
+      .select()
+      .from(schema.posts)
+      .where(and(eq(schema.posts.id, postId), isNull(schema.posts.deletedAt)))
+      .limit(1);
+    if (!target) throw new NotFoundException('post not found');
+    if (target.repostOfId) throw new BadRequestException('cannot repost a repost');
+
+    const [existing] = await this.db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .where(
+        and(
+          eq(schema.posts.actorId, currentActorId),
+          eq(schema.posts.repostOfId, postId),
+          isNull(schema.posts.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (existing) return this.serialize(existing.id, currentActorId);
+
+    const id = uuidv7();
+    let notif: CreatedNotification | null = null;
+    await this.db.transaction(async (tx) => {
+      await tx.insert(schema.posts).values({
+        id,
+        actorId: currentActorId,
+        type: target.type,
+        uri: postUri(domain, id),
+        url: postUri(domain, id),
+        visibility: target.visibility,
+        repostOfId: postId,
+      });
+      await tx
+        .update(schema.posts)
+        .set({ repostCount: sql`${schema.posts.repostCount} + 1` })
+        .where(eq(schema.posts.id, postId));
+      await recordActivity(tx, domain, {
+        type: 'announce',
+        actorId: currentActorId,
+        objectId: postId,
+        objectUri: target.uri,
+      });
+      // Notify the original author (skip self-reposts).
+      if (target.actorId !== currentActorId) {
+        const recipientId = await accountIdForActor(tx, target.actorId);
+        if (recipientId) {
+          notif = await this.notifications.create(tx, {
+            accountId: recipientId,
+            type: 'repost',
+            actorId: currentActorId,
+            postId,
+          });
+        }
+      }
+    });
+
+    if (notif) await this.notifications.emitCreated(notif);
+    const serialized = await this.serialize(id, currentActorId);
+    await this.publishPostCreated(serialized, null, null);
+    return serialized;
+  }
+
+  /** Undo a repost. Returns the target post's fresh state. */
+  async unrepost(currentActorId: string, postId: string) {
+    const removed = await this.db
+      .delete(schema.posts)
+      .where(
+        and(
+          eq(schema.posts.actorId, currentActorId),
+          eq(schema.posts.repostOfId, postId),
+        ),
+      )
+      .returning({ id: schema.posts.id });
+    if (removed.length > 0) {
+      await this.db
+        .update(schema.posts)
+        .set({ repostCount: sql`GREATEST(${schema.posts.repostCount} - ${removed.length}, 0)` })
+        .where(eq(schema.posts.id, postId));
+    }
+    return this.serialize(postId, currentActorId);
+  }
+
   // --- helpers ---
 
   /** Fresh per-emoji reaction summary for a single post, from the viewer's perspective. */
@@ -381,12 +480,14 @@ export class ContentService {
 
     const reactions = (await reactionGroupsForPosts(this.db, [id], viewerActorId)).get(id);
     const media = await this.media.forPosts([id]);
-    return serializePost(row.post, row.author, {
+    const serialized = serializePost(row.post, row.author, {
       community,
       channel,
       reactions,
       media: media.get(id),
     });
+    await hydrateReposts(this.db, this.media, [serialized], viewerActorId);
+    return serialized;
   }
 
   private async assertMembership(communityId: string, actorId: string) {

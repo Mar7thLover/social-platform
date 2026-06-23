@@ -59,6 +59,18 @@ export class ContentController {
     return this.content.setPinned(this.actorId(user), id, false);
   }
 
+  @Post(':id/repost')
+  @UseGuards(JwtAuthGuard)
+  repost(@CurrentUser() user: JwtPayload | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    return this.content.repost(this.actorId(user), id);
+  }
+
+  @Delete(':id/repost')
+  @UseGuards(JwtAuthGuard)
+  unrepost(@CurrentUser() user: JwtPayload | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    return this.content.unrepost(this.actorId(user), id);
+  }
+
   @Post(':id/reactions')
   @UseGuards(JwtAuthGuard)
   react(

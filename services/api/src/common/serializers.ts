@@ -96,6 +96,8 @@ export function serializeMedia(m: Media) {
   };
 }
 
+export type SerializedPost = ReturnType<typeof serializePost>;
+
 export function serializePost(
   p: Post,
   author: Actor,
@@ -105,6 +107,8 @@ export function serializePost(
     reacted?: boolean;
     media?: Media[];
     reactions?: ReactionGroup[];
+    reposted?: boolean;
+    repostOf?: unknown;
   },
 ) {
   return {
@@ -124,6 +128,9 @@ export function serializePost(
     replyCount: p.replyCount,
     reactionCount: p.reactionCount,
     repostCount: p.repostCount,
+    repostOfId: p.repostOfId,
+    reposted: extra?.reposted ?? false,
+    repostOf: extra?.repostOf ?? null,
     createdAt: p.createdAt,
     editedAt: p.editedAt,
     pinnedAt: p.pinnedAt,

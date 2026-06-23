@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, inArray, isNotNull, isNull, lt, or, schema, sql, type SQL } from '@social/db';
 import { reactionGroupsForPosts } from '../common/reactions';
+import { hydrateReposts } from '../common/reposts';
 import { serializePost } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
 import { MediaService } from '../media/media.service';
@@ -172,6 +173,7 @@ export class TimelineService {
         media: media.get(r.post.id),
       }),
     );
+    await hydrateReposts(this.db, this.media, items, viewerActorId);
     const last = rows.at(-1);
     const nextCursor = items.length === limit && last ? last.post.createdAt : null;
     return { items, nextCursor };

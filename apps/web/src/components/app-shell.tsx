@@ -220,11 +220,21 @@ export function AppShell() {
     const mine = post.reactions.find((r) => r.emoji === emoji)?.me;
     try {
       const res = mine ? await api.unreact(post.id, emoji) : await api.react(post.id, emoji);
+      const apply = (p: PostDto): PostDto => ({
+        ...p,
+        reactions: res.reactions,
+        reactionCount: res.reactionCount,
+        reacted: res.reacted,
+      });
+      // `post` is the subject (original for a repost); patch the matching post or
+      // the nested repostOf inside a repost wrapper.
       setPosts((prev) =>
         prev.map((p) =>
           p.id === post.id
-            ? { ...p, reactions: res.reactions, reactionCount: res.reactionCount, reacted: res.reacted }
-            : p,
+            ? apply(p)
+            : p.repostOf?.id === post.id
+              ? { ...p, repostOf: apply(p.repostOf) }
+              : p,
         ),
       );
     } catch (e) {

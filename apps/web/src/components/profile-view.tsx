@@ -115,10 +115,18 @@ export function ProfileView({
     const mine = post.reactions.find((r) => r.emoji === emoji)?.me;
     try {
       const res = mine ? await api.unreact(post.id, emoji) : await api.react(post.id, emoji);
+      const apply = (p: PostDto): PostDto => ({
+        ...p,
+        reactions: res.reactions,
+        reactionCount: res.reactionCount,
+        reacted: res.reacted,
+      });
       const patch = (p: PostDto): PostDto =>
         p.id === post.id
-          ? { ...p, reactions: res.reactions, reactionCount: res.reactionCount, reacted: res.reacted }
-          : p;
+          ? apply(p)
+          : p.repostOf?.id === post.id
+            ? { ...p, repostOf: apply(p.repostOf) }
+            : p;
       setPosts((prev) => prev.map(patch));
       setPinned((prev) => prev.map(patch));
       setMedia((prev) => prev.map(patch));

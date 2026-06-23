@@ -47,10 +47,18 @@ export function PostDetailView({
     const mine = target.reactions.find((x) => x.emoji === emoji)?.me;
     try {
       const res = mine ? await api.unreact(target.id, emoji) : await api.react(target.id, emoji);
+      const apply = (p: PostDto): PostDto => ({
+        ...p,
+        reactions: res.reactions,
+        reactionCount: res.reactionCount,
+        reacted: res.reacted,
+      });
       const patch = (p: PostDto): PostDto =>
         p.id === target.id
-          ? { ...p, reactions: res.reactions, reactionCount: res.reactionCount, reacted: res.reacted }
-          : p;
+          ? apply(p)
+          : p.repostOf?.id === target.id
+            ? { ...p, repostOf: apply(p.repostOf) }
+            : p;
       setPost((p) => (p ? patch(p) : p));
       setReplies((prev) => prev.map(patch));
     } catch (e) {

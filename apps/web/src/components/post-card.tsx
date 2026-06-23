@@ -1,6 +1,6 @@
 'use client';
 import { MessageSquare, MoreHorizontal, Pin, Repeat2, SmilePlus, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { emojiBurst } from '@/lib/burst';
@@ -39,17 +39,40 @@ export function PostCard({
 }) {
   const { user } = useAuth();
   const { map: emojiMap } = useEmojis();
-  const author = post.author;
+  // A repost wraps an original post; render the original (the "subject") with a
+  // small "X 转发了" header. All actions (reply/react/repost) target the subject.
+  const isRepost = !!post.repostOf;
+  const subject = post.repostOf ?? post;
+  const reposter = post.author;
+  const author = subject.author;
   const name = author.displayName ?? author.username;
   const openAuthor = onOpenProfile ? () => onOpenProfile(author.username) : undefined;
-  const openPost = onOpenPost ? () => onOpenPost(post.id) : undefined;
-  const isOwn = user?.actor.id === author.id;
-  const context = post.community
-    ? `${post.community.name}${post.channel ? ` · #${post.channel.slug}` : ''}`
+  const openPost = onOpenPost ? () => onOpenPost(subject.id) : undefined;
+  const isOwn = !isRepost && user?.actor.id === author.id;
+  const context = subject.community
+    ? `${subject.community.name}${subject.channel ? ` · #${subject.channel.slug}` : ''}`
     : null;
+
+  async function toggleRepost() {
+    try {
+      const updated = subject.reposted ? await api.unrepost(subject.id) : await api.repost(subject.id);
+      onUpdated?.(isRepost ? { ...post, repostOf: updated } : updated);
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
+    }
+  }
 
   return (
     <article className="group px-4 py-4 transition-colors hover:bg-foreground/[0.02]">
+      {isRepost && (
+        <button
+          onClick={onOpenProfile ? () => onOpenProfile(reposter.username) : undefined}
+          className="mb-1.5 ml-9 flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <Repeat2 className="h-3.5 w-3.5" />
+          {(reposter.displayName ?? reposter.username) + ' 转发了'}
+        </button>
+      )}
       <div className="flex gap-3">
         <button onClick={openAuthor} className={onOpenProfile ? 'transition-opacity hover:opacity-80' : 'cursor-default'}>
           <Avatar seed={author.handle} name={name} src={author.avatarUrl} className="h-11 w-11 text-base" />
@@ -64,8 +87,8 @@ export function PostCard({
             </button>
             <span className="truncate text-muted-foreground">{author.handle}</span>
             <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground">{timeAgo(post.createdAt)}</span>
-            {post.pinnedAt && (
+            <span className="text-muted-foreground">{timeAgo(subject.createdAt)}</span>
+            {subject.pinnedAt && (
               <span className="flex items-center gap-0.5 text-xs text-primary">
                 <Pin className="h-3 w-3" /> 置顶
               </span>
@@ -82,12 +105,12 @@ export function PostCard({
             </div>
           </div>
 
-          {post.title && (
+          {subject.title && (
             <h2
               onClick={openPost}
               className={`mt-1.5 text-lg font-bold leading-snug ${openPost ? 'cursor-pointer' : ''}`}
             >
-              {post.title}
+              {subject.title}
             </h2>
           )}
 
@@ -96,35 +119,35 @@ export function PostCard({
             className={`prose-content mt-1.5 break-words text-[15px] leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_h2]:mt-2 [&_h2]:text-base [&_h2]:font-bold [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_li]:ml-5 [&_li]:list-disc [&_p]:my-1 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-border [&_pre]:bg-secondary/60 [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:px-0 ${
               openPost ? 'cursor-pointer' : ''
             }`}
-            dangerouslySetInnerHTML={{ __html: post.contentHtml ?? '' }}
+            dangerouslySetInnerHTML={{ __html: subject.contentHtml ?? '' }}
           />
 
-          {post.media.length === 1 && post.media[0] && (
-            post.media[0].type === 'video' ? (
+          {subject.media.length === 1 && subject.media[0] && (
+            subject.media[0].type === 'video' ? (
               <video
-                src={post.media[0].url}
+                src={subject.media[0].url}
                 controls
                 className="mt-3 max-h-[32rem] w-full rounded-xl border border-border bg-black"
               />
             ) : (
               <img
-                src={post.media[0].url}
-                alt={post.media[0].altText ?? ''}
+                src={subject.media[0].url}
+                alt={subject.media[0].altText ?? ''}
                 loading="lazy"
-                width={post.media[0].width ?? undefined}
-                height={post.media[0].height ?? undefined}
+                width={subject.media[0].width ?? undefined}
+                height={subject.media[0].height ?? undefined}
                 style={
-                  post.media[0].width && post.media[0].height
-                    ? { aspectRatio: `${post.media[0].width} / ${post.media[0].height}` }
+                  subject.media[0].width && subject.media[0].height
+                    ? { aspectRatio: `${subject.media[0].width} / ${subject.media[0].height}` }
                     : undefined
                 }
                 className="mt-3 max-h-[32rem] w-auto max-w-full rounded-xl border border-border bg-secondary/40"
               />
             )
           )}
-          {post.media.length > 1 && (
+          {subject.media.length > 1 && (
             <div className="mt-3 grid grid-cols-2 gap-1.5 overflow-hidden rounded-xl border border-border">
-              {post.media.map((m) =>
+              {subject.media.map((m) =>
                 m.type === 'video' ? (
                   <video key={m.id} src={m.url} controls className="h-44 w-full bg-black object-cover" />
                 ) : (
@@ -141,17 +164,28 @@ export function PostCard({
               className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <MessageSquare className="h-[18px] w-[18px]" />
-              {post.replyCount > 0 && post.replyCount}
+              {subject.replyCount > 0 && subject.replyCount}
             </button>
-            <ActionPill icon={<Repeat2 className="h-[18px] w-[18px]" />} count={post.repostCount} hover="hover:bg-foreground/[0.06] hover:text-foreground" />
+            <button
+              onClick={() => void toggleRepost()}
+              title={subject.reposted ? '取消转发' : '转发'}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${
+                subject.reposted
+                  ? 'text-emerald-500 hover:bg-emerald-500/10'
+                  : 'hover:bg-foreground/[0.06] hover:text-foreground'
+              }`}
+            >
+              <Repeat2 className="h-[18px] w-[18px]" />
+              {subject.repostCount > 0 && subject.repostCount}
+            </button>
             <span className="mx-1 h-5 w-px bg-border" />
 
-            {post.reactions.map((g) => (
+            {subject.reactions.map((g) => (
               <button
                 key={g.emoji}
                 onClick={(ev) => {
                   if (!g.me) emojiBurst(ev.currentTarget, g.emoji);
-                  onToggleReaction?.(post, g.emoji);
+                  onToggleReaction?.(subject, g.emoji);
                 }}
                 className={`flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors ${
                   g.me
@@ -164,7 +198,7 @@ export function PostCard({
               </button>
             ))}
 
-            {onToggleReaction && <ReactionPicker onPick={(e) => onToggleReaction(post, e)} />}
+            {onToggleReaction && <ReactionPicker onPick={(e) => onToggleReaction(subject, e)} />}
           </div>
         </div>
       </div>
@@ -300,11 +334,3 @@ function PostMenu({
   );
 }
 
-function ActionPill({ icon, count, hover }: { icon: ReactNode; count: number; hover: string }) {
-  return (
-    <span className={`flex cursor-default items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${hover}`}>
-      {icon}
-      {count > 0 && count}
-    </span>
-  );
-}
