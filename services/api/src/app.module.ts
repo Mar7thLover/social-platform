@@ -12,6 +12,7 @@ import { EmojisModule } from './emojis/emojis.module';
 import { HealthController } from './health.controller';
 import { MediaModule } from './media/media.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { PermissionsModule } from './permissions/permissions.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { SearchModule } from './search/search.module';
 import { SocialModule } from './social/social.module';
@@ -24,6 +25,7 @@ import { TimelineModule } from './timeline/timeline.module';
     JwtModule.register({ global: true }),
     DbModule,
     BusModule,
+    PermissionsModule,
     CommunitiesModule,
     ContentModule,
     SocialModule,

@@ -5,5 +5,6 @@ export * from './events';
 export * from './handle';
 export * from './membership';
 export * from './notification';
+export * from './permissions';
 export * from './post';
 export * from './visibility';

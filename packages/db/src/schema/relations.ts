@@ -5,6 +5,7 @@ import { channels, communities } from './communities';
 import { bookmarks, mediaAttachments, posts, reactions } from './content';
 import { activities } from './federation';
 import { notifications } from './notifications';
+import { memberRoles, roles } from './roles';
 import { follows, memberships } from './social';
 
 export const actorsRelations = relations(actors, ({ one, many }) => ({
@@ -12,6 +13,7 @@ export const actorsRelations = relations(actors, ({ one, many }) => ({
   community: one(communities, { fields: [actors.id], references: [communities.actorId] }),
   posts: many(posts),
   memberships: many(memberships),
+  memberRoles: many(memberRoles),
   activities: many(activities),
 }));
 
@@ -27,6 +29,18 @@ export const communitiesRelations = relations(communities, ({ one, many }) => ({
   owner: one(actors, { fields: [communities.ownerActorId], references: [actors.id] }),
   channels: many(channels),
   memberships: many(memberships),
+  roles: many(roles),
+}));
+
+export const rolesRelations = relations(roles, ({ one, many }) => ({
+  community: one(communities, { fields: [roles.communityId], references: [communities.id] }),
+  members: many(memberRoles),
+}));
+
+export const memberRolesRelations = relations(memberRoles, ({ one }) => ({
+  community: one(communities, { fields: [memberRoles.communityId], references: [communities.id] }),
+  role: one(roles, { fields: [memberRoles.roleId], references: [roles.id] }),
+  actor: one(actors, { fields: [memberRoles.actorId], references: [actors.id] }),
 }));
 
 export const channelsRelations = relations(channels, ({ one, many }) => ({

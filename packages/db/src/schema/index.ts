@@ -3,6 +3,7 @@ export * from './enums';
 export * from './actors';
 export * from './accounts';
 export * from './communities';
+export * from './roles';
 export * from './social';
 export * from './content';
 export * from './chat';
