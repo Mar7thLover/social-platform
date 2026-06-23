@@ -108,6 +108,16 @@ export class CommunitiesService {
         role: 'owner',
         status: 'active',
       });
+      // The implicit "@everyone" role applied to every member. Baseline grants
+      // let normal members view/post/chat before any custom roles exist.
+      await tx.insert(schema.roles).values({
+        id: uuidv7(),
+        communityId,
+        name: '@everyone',
+        position: 0,
+        permissions: ['VIEW_CHANNELS', 'CREATE_POSTS', 'SEND_MESSAGES'],
+        isDefault: true,
+      });
       await recordActivity(tx, domain, {
         type: 'create',
         actorId: currentActorId,

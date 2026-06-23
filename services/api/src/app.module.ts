@@ -14,6 +14,7 @@ import { MediaModule } from './media/media.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { ProfilesModule } from './profiles/profiles.module';
+import { RolesModule } from './roles/roles.module';
 import { SearchModule } from './search/search.module';
 import { SocialModule } from './social/social.module';
 import { StickersModule } from './stickers/stickers.module';
@@ -39,6 +40,7 @@ import { TimelineModule } from './timeline/timeline.module';
     EmojisModule,
     CheckInModule,
     StickersModule,
+    RolesModule,
   ],
   controllers: [HealthController],
 })

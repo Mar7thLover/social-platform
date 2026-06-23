@@ -8,6 +8,7 @@ type Channel = typeof schema.channels.$inferSelect;
 type Post = typeof schema.posts.$inferSelect;
 type Notification = typeof schema.notifications.$inferSelect;
 type Media = typeof schema.mediaAttachments.$inferSelect;
+type Role = typeof schema.roles.$inferSelect;
 type ChatMessage = typeof schema.chatMessages.$inferSelect;
 type DmMessage = typeof schema.dmMessages.$inferSelect;
 type DmThread = typeof schema.dmThreads.$inferSelect;
@@ -42,6 +43,17 @@ export function serializeChannel(c: Channel) {
     topic: c.topic,
     position: c.position,
     isDefault: c.isDefault,
+  };
+}
+
+export function serializeRole(r: Role) {
+  return {
+    id: r.id,
+    name: r.name,
+    color: r.color,
+    position: r.position,
+    permissions: r.permissions,
+    isDefault: r.isDefault,
   };
 }
 
