@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUrl, Matches, MaxLength } from 'class-validator';
 import { CHANNEL_TYPES, MEMBERSHIP_ROLES, type ChannelType, type MembershipRole } from '@social/types';
 
 export class CreateCommunityDto {
@@ -24,6 +24,38 @@ export class CreateCommunityDto {
   @IsOptional()
   @IsIn(['open', 'request', 'invite'])
   joinPolicy?: 'open' | 'request' | 'invite';
+}
+
+export class UpdateCommunityDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  iconUrl?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  bannerUrl?: string;
+
+  @IsOptional()
+  @IsIn(['public', 'restricted', 'private'])
+  visibility?: 'public' | 'restricted' | 'private';
+
+  @IsOptional()
+  @IsIn(['open', 'request', 'invite', 'closed'])
+  joinPolicy?: 'open' | 'request' | 'invite' | 'closed';
+
+  @IsOptional()
+  @IsBoolean()
+  isDiscoverable?: boolean;
 }
 
 export class SetMemberRoleDto {

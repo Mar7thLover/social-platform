@@ -14,6 +14,7 @@ import { PostDetailView } from './post-detail-view';
 import { ProfileView } from './profile-view';
 import { RightPanel } from './right-panel';
 import { RolesView } from './roles-view';
+import { ServerSettingsView } from './server-settings-view';
 import { ServerRail } from './server-rail';
 import { SettingsView } from './settings-view';
 
@@ -26,7 +27,8 @@ export type Selection =
   | { kind: 'dm'; threadId?: string }
   | { kind: 'post'; postId: string }
   | { kind: 'members'; community: CommunityDto }
-  | { kind: 'roles'; community: CommunityDto };
+  | { kind: 'roles'; community: CommunityDto }
+  | { kind: 'serverSettings'; community: CommunityDto };
 
 export function AppShell() {
   const { user } = useAuth();
@@ -116,6 +118,10 @@ export function AppShell() {
     (community: CommunityDto) => setSelection({ kind: 'roles', community }),
     [],
   );
+  const selectServerSettings = useCallback(
+    (community: CommunityDto) => setSelection({ kind: 'serverSettings', community }),
+    [],
+  );
 
   const openDmWith = useCallback(async (actorId: string) => {
     try {
@@ -129,7 +135,7 @@ export function AppShell() {
   const selectChannel = useCallback((channel: ChannelDto | null) => {
     setSelection((prev) => {
       if (prev.kind === 'community') return { ...prev, channel: channel ?? undefined };
-      if (prev.kind === 'members' || prev.kind === 'roles')
+      if (prev.kind === 'members' || prev.kind === 'roles' || prev.kind === 'serverSettings')
         return { kind: 'community', community: prev.community, channel: channel ?? undefined };
       return prev;
     });
@@ -163,7 +169,7 @@ export function AppShell() {
       const c = await api.getCommunity(slug);
       setCommunities((prev) => prev.map((x) => (x.slug === slug ? c : x)));
       setSelection((cur) =>
-        cur.kind === 'community' && cur.community.slug === slug ? { ...cur, community: c } : cur,
+        'community' in cur && cur.community.slug === slug ? { ...cur, community: c } : cur,
       );
     } catch {
       /* ignore */
@@ -275,6 +281,7 @@ export function AppShell() {
         onSelectChannel={selectChannel}
         onOpenMembers={selectMembers}
         onOpenRoles={selectRoles}
+        onOpenServerSettings={selectServerSettings}
         onOpenProfile={selectProfile}
         onOpenDm={() => selectDm()}
         onOpenSettings={selectSettings}
@@ -283,6 +290,11 @@ export function AppShell() {
         <MembersView community={selection.community} onOpenProfile={selectProfile} />
       ) : selection.kind === 'roles' ? (
         <RolesView community={selection.community} />
+      ) : selection.kind === 'serverSettings' ? (
+        <ServerSettingsView
+          community={selection.community}
+          onSaved={(slug) => void refreshCommunity(slug)}
+        />
       ) : selection.kind === 'settings' ? (
         <SettingsView />
       ) : selection.kind === 'dm' ? (

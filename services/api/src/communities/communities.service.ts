@@ -15,8 +15,9 @@ import { generateActorKeyPair } from '../common/keys';
 import { serializeActor, serializeChannel, serializeCommunity } from '../common/serializers';
 import { communityActorUris } from '../common/uris';
 import { DB, type DbClient } from '../db/db.module';
+import { PermissionsService } from '../permissions/permissions.service';
 import { SearchService } from '../search/search.service';
-import type { CreateChannelDto, CreateCommunityDto } from './dto';
+import type { CreateChannelDto, CreateCommunityDto, UpdateCommunityDto } from './dto';
 
 function slugify(name: string): string {
   const base = name
@@ -32,6 +33,7 @@ export class CommunitiesService {
     @Inject(DB) private readonly db: DbClient,
     private readonly config: ConfigService,
     private readonly search: SearchService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   private get domain(): string {
@@ -175,6 +177,44 @@ export class CommunitiesService {
     });
   }
 
+  /** Edit community profile + policies. Requires MANAGE_COMMUNITY in the community. */
+  async updateCommunity(currentActorId: string, slug: string, dto: UpdateCommunityDto) {
+    const community = await this.findCommunityRow(slug);
+    await this.permissions.assert(community.id, currentActorId, 'MANAGE_COMMUNITY');
+
+    const patch: Partial<typeof schema.communities.$inferInsert> = {};
+    if (dto.name !== undefined) patch.name = dto.name;
+    if (dto.description !== undefined) patch.description = dto.description;
+    if (dto.iconUrl !== undefined) patch.iconUrl = dto.iconUrl;
+    if (dto.bannerUrl !== undefined) patch.bannerUrl = dto.bannerUrl;
+    if (dto.visibility !== undefined) patch.visibility = dto.visibility;
+    if (dto.joinPolicy !== undefined) patch.joinPolicy = dto.joinPolicy;
+    if (dto.isDiscoverable !== undefined) patch.isDiscoverable = dto.isDiscoverable;
+
+    if (Object.keys(patch).length > 0) {
+      await this.db
+        .update(schema.communities)
+        .set(patch)
+        .where(eq(schema.communities.id, community.id));
+
+      // Keep the backing actor's display fields + search index in sync.
+      const actorPatch: Partial<typeof schema.actors.$inferInsert> = {};
+      if (dto.name !== undefined) actorPatch.displayName = dto.name;
+      if (dto.description !== undefined) actorPatch.summary = dto.description;
+      if (dto.iconUrl !== undefined) actorPatch.avatarUrl = dto.iconUrl;
+      if (dto.bannerUrl !== undefined) actorPatch.headerUrl = dto.bannerUrl;
+      if (Object.keys(actorPatch).length > 0) {
+        await this.db
+          .update(schema.actors)
+          .set(actorPatch)
+          .where(eq(schema.actors.id, community.actorId));
+      }
+      void this.search.indexActor(community.actorId);
+    }
+
+    return this.getCommunity(community.slug, currentActorId);
+  }
+
   async listCommunities() {
     const rows = await this.db
       .select({ community: schema.communities, actor: schema.actors })
@@ -200,6 +240,10 @@ export class CommunitiesService {
       )
       .limit(1);
     if (existing) return { status: existing.status };
+
+    if (community.joinPolicy === 'closed') {
+      throw new ForbiddenException('this community is not accepting new members');
+    }
 
     const status = community.joinPolicy === 'open' ? 'active' : 'pending';
     await this.db.transaction(async (tx) => {

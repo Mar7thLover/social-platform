@@ -17,7 +17,7 @@ import {
   type JwtPayload,
 } from '../auth/jwt-auth.guard';
 import { CommunitiesService } from './communities.service';
-import { CreateChannelDto, CreateCommunityDto, SetMemberRoleDto } from './dto';
+import { CreateChannelDto, CreateCommunityDto, SetMemberRoleDto, UpdateCommunityDto } from './dto';
 
 @Controller('communities')
 export class CommunitiesController {
@@ -38,6 +38,16 @@ export class CommunitiesController {
   @UseGuards(OptionalJwtAuthGuard)
   get(@Param('slug') slug: string, @CurrentUser() user: JwtPayload | undefined) {
     return this.communities.getCommunity(slug, user?.actorId);
+  }
+
+  @Patch(':slug')
+  @UseGuards(JwtAuthGuard)
+  update(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('slug') slug: string,
+    @Body() dto: UpdateCommunityDto,
+  ) {
+    return this.communities.updateCommunity(this.actorId(user), slug, dto);
   }
 
   @Get(':slug/channels')

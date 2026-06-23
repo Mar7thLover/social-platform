@@ -28,7 +28,7 @@ export const membershipStatusEnum = pgEnum('membership_status', [
   'banned',
   'left',
 ]);
-export const joinPolicyEnum = pgEnum('join_policy', ['open', 'request', 'invite']);
+export const joinPolicyEnum = pgEnum('join_policy', ['open', 'request', 'invite', 'closed']);
 export const communityVisibilityEnum = pgEnum('community_visibility', [
   'public',
   'restricted',

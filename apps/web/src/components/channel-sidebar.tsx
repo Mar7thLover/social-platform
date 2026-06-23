@@ -8,6 +8,7 @@ import {
   Mail,
   MessageCircle,
   MessagesSquare,
+  Settings,
   Shield,
   Users,
   Video,
@@ -38,6 +39,7 @@ export function ChannelSidebar({
   onSelectChannel,
   onOpenMembers,
   onOpenRoles,
+  onOpenServerSettings,
   onOpenProfile,
   onOpenDm,
   onOpenSettings,
@@ -51,18 +53,23 @@ export function ChannelSidebar({
   onSelectChannel: (channel: ChannelDto | null) => void;
   onOpenMembers: (community: CommunityDto) => void;
   onOpenRoles: (community: CommunityDto) => void;
+  onOpenServerSettings: (community: CommunityDto) => void;
   onOpenProfile: (username: string) => void;
   onOpenDm: () => void;
   onOpenSettings: () => void;
 }) {
   const community: CommunityDto | null =
-    selection.kind === 'community' || selection.kind === 'members' || selection.kind === 'roles'
+    selection.kind === 'community' ||
+    selection.kind === 'members' ||
+    selection.kind === 'roles' ||
+    selection.kind === 'serverSettings'
       ? selection.community
       : null;
   const activeChannelId = selection.kind === 'community' ? selection.channel?.id : undefined;
   const membersActive = selection.kind === 'members';
   const rolesActive = selection.kind === 'roles';
-  const canManageRoles = community?.myRole === 'owner' || community?.myRole === 'admin';
+  const settingsActive = selection.kind === 'serverSettings';
+  const canManage = community?.myRole === 'owner' || community?.myRole === 'admin';
 
   return (
     <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-border bg-card/30 md:flex">
@@ -113,12 +120,20 @@ export function ChannelSidebar({
                   <span className="group-hover:hidden">✓ 已加入</span>
                   <span className="hidden group-hover:inline">退出社区</span>
                 </button>
+              ) : community.joinPolicy === 'closed' ? (
+                <div className="mt-3 w-full rounded-lg border border-border py-1.5 text-center text-xs font-medium text-muted-foreground">
+                  暂不开放加入
+                </div>
               ) : (
                 <button
                   onClick={() => onJoin(community.slug)}
                   className="mt-3 w-full rounded-lg bg-primary py-1.5 text-xs font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-all hover:brightness-110"
                 >
-                  加入社区
+                  {community.joinPolicy === 'request'
+                    ? '申请加入'
+                    : community.joinPolicy === 'invite'
+                      ? '仅限邀请'
+                      : '加入社区'}
                 </button>
               )}
             </div>
@@ -139,7 +154,7 @@ export function ChannelSidebar({
               >
                 <Users className={`h-4 w-4 shrink-0 ${membersActive ? 'text-primary' : ''}`} /> 成员
               </button>
-              {canManageRoles && (
+              {canManage && (
                 <button
                   onClick={() => onOpenRoles(community)}
                   className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
@@ -149,6 +164,18 @@ export function ChannelSidebar({
                   }`}
                 >
                   <Shield className={`h-4 w-4 shrink-0 ${rolesActive ? 'text-primary' : ''}`} /> 身份组
+                </button>
+              )}
+              {canManage && (
+                <button
+                  onClick={() => onOpenServerSettings(community)}
+                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+                    settingsActive
+                      ? 'bg-primary/15 font-medium text-foreground'
+                      : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
+                  }`}
+                >
+                  <Settings className={`h-4 w-4 shrink-0 ${settingsActive ? 'text-primary' : ''}`} /> 服务器设置
                 </button>
               )}
 

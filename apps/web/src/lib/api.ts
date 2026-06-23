@@ -89,12 +89,24 @@ export interface CommunityDto {
   memberCount: number;
   visibility: string;
   joinPolicy: string;
+  iconUrl: string | null;
+  bannerUrl: string | null;
+  isDiscoverable?: boolean;
   joined?: boolean;
   membershipStatus?: string | null;
   myRole?: string | null;
   ownerActorId?: string;
   actor: ActorDto;
   channels?: ChannelDto[];
+}
+export interface UpdateCommunityInput {
+  name?: string;
+  description?: string;
+  iconUrl?: string;
+  bannerUrl?: string;
+  visibility?: string;
+  joinPolicy?: string;
+  isDiscoverable?: boolean;
 }
 export interface MemberDto {
   role: string;
@@ -248,6 +260,8 @@ export const api = {
   getCommunity: (slug: string) => req<CommunityDto>(API, `/communities/${slug}`),
   createCommunity: (b: { slug: string; name: string; description?: string }) =>
     req<CommunityDto>(API, '/communities', { method: 'POST', body: JSON.stringify(b) }),
+  updateCommunity: (slug: string, b: UpdateCommunityInput) =>
+    req<CommunityDto>(API, `/communities/${slug}`, { method: 'PATCH', body: JSON.stringify(b) }),
   joinCommunity: (slug: string) =>
     req<{ status: string }>(API, `/communities/${slug}/join`, { method: 'POST' }),
   leaveCommunity: (slug: string) =>

@@ -71,6 +71,7 @@ export function serializeCommunity(
     visibility: c.visibility,
     joinPolicy: c.joinPolicy,
     memberCount: c.memberCount,
+    isDiscoverable: c.isDiscoverable,
     iconUrl: c.iconUrl,
     bannerUrl: c.bannerUrl,
     joined: extra?.joined ?? false,
