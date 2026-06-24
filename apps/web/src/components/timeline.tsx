@@ -80,7 +80,7 @@ export function Feed({
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
       <header className="glass sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-border px-5">
         <div className="min-w-0">
           <h1 className="truncate text-[17px] font-bold leading-tight">{title}</h1>

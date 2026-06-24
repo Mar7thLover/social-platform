@@ -83,7 +83,7 @@ export function PostDetailView({
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col overflow-y-auto border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-3 backdrop-blur-xl">
         <button onClick={onBack} className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground">
           <ArrowLeft className="h-5 w-5" />

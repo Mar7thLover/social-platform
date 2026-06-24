@@ -64,6 +64,7 @@ export function ServerRail({
               <Avatar
                 seed={c.id}
                 name={c.name}
+                src={c.iconUrl}
                 square
                 className={`h-12 w-12 text-base transition-all ${active ? 'rounded-xl ring-2 ring-primary ring-offset-2 ring-offset-background' : ''}`}
               />

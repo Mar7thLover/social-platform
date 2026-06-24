@@ -243,7 +243,7 @@ function CommunityAbout({
   return (
     <section className="card-soft rounded-2xl p-4">
       <div className="flex items-center gap-3">
-        <Avatar seed={community.id} name={community.name} square className="h-11 w-11 text-base" />
+        <Avatar seed={community.id} name={community.name} src={community.iconUrl} square className="h-11 w-11 text-base" />
         <div className="min-w-0">
           <p className="truncate font-bold leading-tight">{community.name}</p>
           <p className="text-xs text-muted-foreground">{community.memberCount} 名成员</p>

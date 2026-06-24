@@ -111,7 +111,7 @@ export function SettingsView() {
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col overflow-y-auto border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
       <header className="glass sticky top-0 z-10 flex h-16 items-center border-b border-border px-5">
         <h1 className="text-[17px] font-bold">设置</h1>
       </header>

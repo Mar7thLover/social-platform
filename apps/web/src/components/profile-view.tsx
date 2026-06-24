@@ -143,7 +143,7 @@ export function ProfileView({
 
   if (loading) {
     return (
-      <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] items-center justify-center border-x border-border text-muted-foreground">
+      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] items-center justify-center border-x border-border text-muted-foreground">
         <Loader2 className="h-6 w-6 animate-spin" />
       </main>
     );
@@ -151,7 +151,7 @@ export function ProfileView({
 
   if (!profile) {
     return (
-      <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] items-center justify-center border-x border-border text-sm text-muted-foreground">
+      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] items-center justify-center border-x border-border text-sm text-muted-foreground">
         找不到这个用户
       </main>
     );
@@ -161,7 +161,7 @@ export function ProfileView({
   const name = a.displayName ?? a.username;
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col overflow-y-auto border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
         <div className="min-w-0">
           <h1 className="truncate text-[17px] font-bold leading-tight">{name}</h1>

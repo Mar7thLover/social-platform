@@ -104,7 +104,7 @@ export function ChannelSidebar({
                 className="flex w-full items-center gap-3 rounded-lg text-left transition-opacity hover:opacity-80"
                 title="查看社区时间线"
               >
-                <Avatar seed={community.id} name={community.name} square className="h-11 w-11 text-base" />
+                <Avatar seed={community.id} name={community.name} src={community.iconUrl} square className="h-11 w-11 text-base" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold leading-tight">{community.name}</p>
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">

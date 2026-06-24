@@ -98,7 +98,7 @@ export function MembersView({
   const assignable = Object.keys(ROLE_RANK).filter((r) => r !== 'owner' && ROLE_RANK[r]! < myRank);
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col overflow-y-auto border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
         <Shield className="h-5 w-5 text-primary" />
         <div className="min-w-0">

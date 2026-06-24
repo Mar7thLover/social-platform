@@ -58,7 +58,7 @@ function ThreadList({ onOpen }: { onOpen: (id: string) => void }) {
   }, [socket, load]);
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
         <MessagesSquare className="h-5 w-5 text-primary" />
         <h1 className="text-[17px] font-bold">私信</h1>
@@ -189,7 +189,7 @@ function ConversationPane({
   const name = other ? (other.displayName ?? other.username) : '对话';
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-3 backdrop-blur-xl">
         <button onClick={onBack} className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground">
           <ArrowLeft className="h-5 w-5" />

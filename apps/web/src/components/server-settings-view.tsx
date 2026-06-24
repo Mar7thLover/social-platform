@@ -104,7 +104,7 @@ export function ServerSettingsView({
 
   if (!canManage) {
     return (
-      <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col items-center justify-center border-x border-border bg-card text-sm text-muted-foreground">
+      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col items-center justify-center border-x border-border bg-card text-sm text-muted-foreground">
         <Lock className="mb-2 h-6 w-6" />
         你没有管理该社区的权限
       </main>
@@ -112,7 +112,7 @@ export function ServerSettingsView({
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col overflow-y-auto border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
       <header className="glass sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border px-5">
         <Settings className="h-5 w-5 text-primary" />
         <div className="min-w-0">

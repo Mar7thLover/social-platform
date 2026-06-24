@@ -27,7 +27,7 @@ export function ExploreView({
   onPostDeleted: (id: string) => void;
 }) {
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[680px] flex-col overflow-y-auto border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
         <Compass className="h-5 w-5 text-primary" />
         <div>
@@ -49,7 +49,7 @@ export function ExploreView({
                 className="flex flex-col gap-2 rounded-2xl border border-border bg-background/40 p-3 text-left transition-colors hover:border-primary/40 hover:bg-foreground/[0.03]"
               >
                 <div className="flex items-center gap-2.5">
-                  <Avatar seed={c.id} name={c.name} square className="h-10 w-10 text-sm" />
+                  <Avatar seed={c.id} name={c.name} src={c.iconUrl} square className="h-10 w-10 text-sm" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold leading-tight">{c.name}</p>
                     <p className="flex items-center gap-1 text-xs text-muted-foreground">
