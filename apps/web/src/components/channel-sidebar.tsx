@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AccountDto, ChannelDto, CommunityDto } from '@/lib/api';
-import type { Selection } from './app-shell';
+import type { Selection } from '@/lib/selection';
 import { Avatar } from './avatar';
 import { UserBar } from './user-bar';
 

@@ -4,7 +4,7 @@ import { CalendarCheck, Check, Flame, Moon, Sun, Sunrise, Users } from 'lucide-r
 import { api, type CheckInStatus, type CommunityDto, type MemberDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confettiBurst } from '@/lib/burst';
-import type { Selection } from './app-shell';
+import type { Selection } from '@/lib/selection';
 import { Avatar } from './avatar';
 import { SearchBox } from './search-box';
 

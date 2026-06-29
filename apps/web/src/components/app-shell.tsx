@@ -1,7 +1,11 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, type ChannelDto, type CommunityDto, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { resolveRoute } from '@/lib/resolve-route';
+import { parsePathname, routeTitle, routeToPath, type AppRoute } from '@/lib/routes';
+import type { Selection as AppSelection } from '@/lib/selection';
 import { errorMessage, toast } from '@/lib/toast';
 import { useSocket } from '@/lib/socket';
 import { ChannelSidebar } from './channel-sidebar';
@@ -17,24 +21,17 @@ import { RolesView } from './roles-view';
 import { ServerSettingsView } from './server-settings-view';
 import { ServerRail } from './server-rail';
 import { SettingsView } from './settings-view';
-
-export type Selection =
-  | { kind: 'home' }
-  | { kind: 'explore' }
-  | { kind: 'community'; community: CommunityDto; channel?: ChannelDto }
-  | { kind: 'profile'; username: string }
-  | { kind: 'settings' }
-  | { kind: 'dm'; threadId?: string }
-  | { kind: 'post'; postId: string }
-  | { kind: 'members'; community: CommunityDto }
-  | { kind: 'roles'; community: CommunityDto }
-  | { kind: 'serverSettings'; community: CommunityDto };
+import { FeedSkeleton } from './skeleton';
 
 export function AppShell() {
   const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
   const socket = useSocket();
+
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
-  const [selection, setSelection] = useState<Selection>({ kind: 'home' });
+  const [selection, setSelection] = useState<AppSelection>({ kind: 'home' });
+  const [routeLoading, setRouteLoading] = useState(true);
   const [posts, setPosts] = useState<PostDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -42,6 +39,49 @@ export function AppShell() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const showChat = selection.kind === 'community' && selection.channel?.type === 'chat';
+
+  const navigate = useCallback(
+    (route: AppRoute) => {
+      const path = routeToPath(route);
+      if (path !== pathname) router.push(path);
+    },
+    [router, pathname],
+  );
+
+  // URL → selection (back/forward, deep links, direct navigation)
+  useEffect(() => {
+    let active = true;
+    const route = parsePathname(pathname);
+    setRouteLoading(true);
+    void resolveRoute(route)
+      .then((sel) => {
+        if (active) setSelection(sel);
+      })
+      .catch(() => {
+        if (active) {
+          toast.error('页面不存在或无权访问');
+          router.replace('/');
+        }
+      })
+      .finally(() => {
+        if (active) setRouteLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname, router]);
+
+  // document.title
+  useEffect(() => {
+    const route = parsePathname(pathname);
+    let extra: string | undefined;
+    if (selection.kind === 'community' || selection.kind === 'members' || selection.kind === 'roles' || selection.kind === 'serverSettings') {
+      extra = selection.community.name;
+    } else if (selection.kind === 'profile') {
+      extra = user?.actor.username === selection.username ? user?.actor.displayName ?? undefined : undefined;
+    }
+    document.title = `${routeTitle(route, extra)} · Social`;
+  }, [pathname, selection, user]);
 
   const loadCommunities = useCallback(async () => {
     try {
@@ -51,7 +91,7 @@ export function AppShell() {
     }
   }, []);
 
-  const loadFeed = useCallback(async (sel: Selection, before?: string) => {
+  const loadFeed = useCallback(async (sel: AppSelection, before?: string) => {
     if (sel.kind !== 'home' && sel.kind !== 'community' && sel.kind !== 'explore') return;
     const isMore = !!before;
     if (isMore) setLoadingMore(true);
@@ -90,11 +130,10 @@ export function AppShell() {
   }, [loadCommunities]);
 
   useEffect(() => {
-    if (showChat || selection.kind === 'profile') return; // those views load their own data
+    if (routeLoading || showChat || selection.kind === 'profile') return;
     void loadFeed(selection);
-  }, [selection, loadFeed, showChat]);
+  }, [selection, loadFeed, showChat, routeLoading]);
 
-  // Live timeline: while viewing a community feed, new top-level posts arrive in real time.
   useEffect(() => {
     if (!socket || selection.kind !== 'community' || showChat) return;
     const communityId = selection.community.id;
@@ -113,62 +152,62 @@ export function AppShell() {
     };
   }, [socket, selection, showChat]);
 
-  const selectHome = useCallback(() => setSelection({ kind: 'home' }), []);
-  const selectExplore = useCallback(() => setSelection({ kind: 'explore' }), []);
-
-  const selectProfile = useCallback((username: string) => {
-    setSelection({ kind: 'profile', username });
-  }, []);
-
-  const selectSettings = useCallback(() => setSelection({ kind: 'settings' }), []);
-  const selectDm = useCallback((threadId?: string) => setSelection({ kind: 'dm', threadId }), []);
-  const prevSelectionRef = useRef<Selection>({ kind: 'home' });
-  const selectPost = useCallback((postId: string) => {
-    setSelection((cur) => {
-      if (cur.kind !== 'post') prevSelectionRef.current = cur;
-      return { kind: 'post', postId };
-    });
-  }, []);
-  const backFromPost = useCallback(() => setSelection(prevSelectionRef.current), []);
+  const selectHome = useCallback(() => navigate({ view: 'home' }), [navigate]);
+  const selectExplore = useCallback(() => navigate({ view: 'explore' }), [navigate]);
+  const selectProfile = useCallback(
+    (username: string) => navigate({ view: 'profile', username }),
+    [navigate],
+  );
+  const selectSettings = useCallback(() => navigate({ view: 'settings' }), [navigate]);
+  const selectDm = useCallback(
+    (threadId?: string) => navigate({ view: 'dm', threadId }),
+    [navigate],
+  );
+  const selectPost = useCallback(
+    (postId: string) => navigate({ view: 'post', postId }),
+    [navigate],
+  );
+  const backFromPost = useCallback(() => router.back(), [router]);
   const selectMembers = useCallback(
-    (community: CommunityDto) => setSelection({ kind: 'members', community }),
-    [],
+    (community: CommunityDto) => navigate({ view: 'members', slug: community.slug }),
+    [navigate],
   );
   const selectRoles = useCallback(
-    (community: CommunityDto) => setSelection({ kind: 'roles', community }),
-    [],
+    (community: CommunityDto) => navigate({ view: 'roles', slug: community.slug }),
+    [navigate],
   );
   const selectServerSettings = useCallback(
-    (community: CommunityDto) => setSelection({ kind: 'serverSettings', community }),
-    [],
+    (community: CommunityDto) => navigate({ view: 'serverSettings', slug: community.slug }),
+    [navigate],
   );
 
-  const openDmWith = useCallback(async (actorId: string) => {
-    try {
-      const thread = await api.openDmWith(actorId);
-      setSelection({ kind: 'dm', threadId: thread.id });
-    } catch (err) {
-      setNotice(err instanceof ApiError ? err.message : '无法打开私信');
-    }
-  }, []);
+  const openDmWith = useCallback(
+    async (actorId: string) => {
+      try {
+        const thread = await api.openDmWith(actorId);
+        navigate({ view: 'dm', threadId: thread.id });
+      } catch (err) {
+        setNotice(err instanceof ApiError ? err.message : '无法打开私信');
+      }
+    },
+    [navigate],
+  );
 
-  const selectChannel = useCallback((channel: ChannelDto | null) => {
-    setSelection((prev) => {
-      if (prev.kind === 'community') return { ...prev, channel: channel ?? undefined };
-      if (prev.kind === 'members' || prev.kind === 'roles' || prev.kind === 'serverSettings')
-        return { kind: 'community', community: prev.community, channel: channel ?? undefined };
-      return prev;
-    });
-  }, []);
+  const selectChannel = useCallback(
+    (channel: ChannelDto | null, community: CommunityDto) => {
+      if (channel) {
+        navigate({ view: 'community', slug: community.slug, channelId: channel.id });
+      } else {
+        navigate({ view: 'community', slug: community.slug });
+      }
+    },
+    [navigate],
+  );
 
-  const selectCommunity = useCallback(async (slug: string) => {
-    try {
-      const community = await api.getCommunity(slug);
-      setSelection({ kind: 'community', community });
-    } catch (err) {
-      setNotice(err instanceof ApiError ? err.message : '打开社区失败');
-    }
-  }, []);
+  const selectCommunity = useCallback(
+    (slug: string) => navigate({ view: 'community', slug }),
+    [navigate],
+  );
 
   const createCommunity = useCallback(async () => {
     const name = window.prompt('社区名称？');
@@ -178,18 +217,18 @@ export function AppShell() {
     try {
       const community = await api.createCommunity({ slug, name });
       await loadCommunities();
-      setSelection({ kind: 'community', community });
+      navigate({ view: 'community', slug: community.slug });
     } catch (err) {
       setNotice(err instanceof ApiError ? err.message : '创建失败');
     }
-  }, [loadCommunities]);
+  }, [loadCommunities, navigate]);
 
   const refreshCommunity = useCallback(async (slug: string) => {
     try {
       const c = await api.getCommunity(slug);
       setCommunities((prev) => prev.map((x) => (x.slug === slug ? c : x)));
       setSelection((cur) =>
-        'community' in cur && cur.community.slug === slug ? { ...cur, community: c } : cur,
+        'community' in cur && cur.community.slug === slug ? { ...cur, community: c } as AppSelection : cur,
       );
     } catch {
       /* ignore */
@@ -240,7 +279,6 @@ export function AppShell() {
         await loadFeed(selection);
         setNotice(null);
       } catch (err) {
-        // Rethrow so the composer keeps the content for a retry; it shows a toast.
         throw err instanceof ApiError ? err : new Error('发布失败');
       }
     },
@@ -257,8 +295,6 @@ export function AppShell() {
         reactionCount: res.reactionCount,
         reacted: res.reacted,
       });
-      // `post` is the subject (original for a repost); patch the matching post or
-      // the nested repostOf inside a repost wrapper.
       setPosts((prev) =>
         prev.map((p) =>
           p.id === post.id
@@ -272,6 +308,14 @@ export function AppShell() {
       toast.error(errorMessage(e, '操作失败'));
     }
   }, []);
+
+  const communityCtx =
+    selection.kind === 'community' ||
+    selection.kind === 'members' ||
+    selection.kind === 'roles' ||
+    selection.kind === 'serverSettings'
+      ? selection.community
+      : null;
 
   const title =
     selection.kind === 'community'
@@ -290,6 +334,81 @@ export function AppShell() {
         ? '全域公开帖子'
         : '关注 · 已加入社区';
 
+  const main = routeLoading ? (
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
+      <FeedSkeleton />
+    </main>
+  ) : selection.kind === 'members' ? (
+    <MembersView community={selection.community} onOpenProfile={selectProfile} />
+  ) : selection.kind === 'roles' ? (
+    <RolesView community={selection.community} />
+  ) : selection.kind === 'serverSettings' ? (
+    <ServerSettingsView
+      community={selection.community}
+      onSaved={(slug) => void refreshCommunity(slug)}
+      onDeleted={() => {
+        navigate({ view: 'home' });
+        void loadCommunities();
+      }}
+    />
+  ) : selection.kind === 'settings' ? (
+    <SettingsView />
+  ) : selection.kind === 'dm' ? (
+    <DmView
+      threadId={selection.threadId}
+      onSelectThread={selectDm}
+      onOpenProfile={selectProfile}
+    />
+  ) : selection.kind === 'post' ? (
+    <PostDetailView
+      postId={selection.postId}
+      onBack={backFromPost}
+      onOpenProfile={selectProfile}
+      onOpenPost={selectPost}
+    />
+  ) : selection.kind === 'profile' ? (
+    <ProfileView
+      username={selection.username}
+      onOpenProfile={selectProfile}
+      onOpenDm={(actorId) => void openDmWith(actorId)}
+      onOpenPost={selectPost}
+    />
+  ) : selection.kind === 'community' && selection.channel?.type === 'chat' ? (
+    <ChatView channel={selection.channel} communityName={selection.community.name} />
+  ) : selection.kind === 'explore' ? (
+    <ExploreView
+      communities={communities}
+      posts={posts}
+      loading={loading}
+      hasMore={!!nextCursor}
+      loadingMore={loadingMore}
+      onLoadMore={loadMoreFeed}
+      onSelectCommunity={selectCommunity}
+      onToggleReaction={toggleReaction}
+      onOpenProfile={selectProfile}
+      onOpenPost={selectPost}
+      onPostUpdated={(p) => setPosts((prev) => prev.map((x) => (x.id === p.id ? p : x)))}
+      onPostDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
+    />
+  ) : (
+    <Feed
+      title={title}
+      subtitle={subtitle}
+      posts={posts}
+      loading={loading}
+      hasMore={!!nextCursor}
+      loadingMore={loadingMore}
+      onLoadMore={loadMoreFeed}
+      notice={notice}
+      onCompose={compose}
+      onToggleReaction={toggleReaction}
+      onOpenProfile={selectProfile}
+      onOpenPost={selectPost}
+      onPostUpdated={(p) => setPosts((prev) => prev.map((x) => (x.id === p.id ? p : x)))}
+      onPostDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
+    />
+  );
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
       <ServerRail
@@ -297,7 +416,7 @@ export function AppShell() {
         selection={selection}
         onHome={selectHome}
         onExplore={selectExplore}
-        onSelect={(c) => void selectCommunity(c.slug)}
+        onSelect={(c) => selectCommunity(c.slug)}
         onCreate={() => void createCommunity()}
       />
       <ChannelSidebar
@@ -307,7 +426,9 @@ export function AppShell() {
         onExplore={selectExplore}
         onJoin={(slug) => void join(slug)}
         onLeave={(slug) => void leave(slug)}
-        onSelectChannel={selectChannel}
+        onSelectChannel={(channel) => {
+          if (communityCtx) selectChannel(channel, communityCtx);
+        }}
         onOpenMembers={selectMembers}
         onOpenRoles={selectRoles}
         onOpenServerSettings={selectServerSettings}
@@ -315,80 +436,11 @@ export function AppShell() {
         onOpenDm={() => selectDm()}
         onOpenSettings={selectSettings}
       />
-      {selection.kind === 'members' ? (
-        <MembersView community={selection.community} onOpenProfile={selectProfile} />
-      ) : selection.kind === 'roles' ? (
-        <RolesView community={selection.community} />
-      ) : selection.kind === 'serverSettings' ? (
-        <ServerSettingsView
-          community={selection.community}
-          onSaved={(slug) => void refreshCommunity(slug)}
-          onDeleted={() => {
-            setSelection({ kind: 'home' });
-            void loadCommunities();
-          }}
-        />
-      ) : selection.kind === 'settings' ? (
-        <SettingsView />
-      ) : selection.kind === 'dm' ? (
-        <DmView
-          threadId={selection.threadId}
-          onSelectThread={selectDm}
-          onOpenProfile={selectProfile}
-        />
-      ) : selection.kind === 'post' ? (
-        <PostDetailView
-          postId={selection.postId}
-          onBack={backFromPost}
-          onOpenProfile={selectProfile}
-          onOpenPost={selectPost}
-        />
-      ) : selection.kind === 'profile' ? (
-        <ProfileView
-          username={selection.username}
-          onOpenProfile={selectProfile}
-          onOpenDm={(actorId) => void openDmWith(actorId)}
-          onOpenPost={selectPost}
-        />
-      ) : selection.kind === 'community' && selection.channel?.type === 'chat' ? (
-        <ChatView channel={selection.channel} communityName={selection.community.name} />
-      ) : selection.kind === 'explore' ? (
-        <ExploreView
-          communities={communities}
-          posts={posts}
-          loading={loading}
-          hasMore={!!nextCursor}
-          loadingMore={loadingMore}
-          onLoadMore={loadMoreFeed}
-          onSelectCommunity={(slug) => void selectCommunity(slug)}
-          onToggleReaction={toggleReaction}
-          onOpenProfile={selectProfile}
-          onOpenPost={selectPost}
-          onPostUpdated={(p) => setPosts((prev) => prev.map((x) => (x.id === p.id ? p : x)))}
-          onPostDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
-        />
-      ) : (
-        <Feed
-          title={title}
-          subtitle={subtitle}
-          posts={posts}
-          loading={loading}
-          hasMore={!!nextCursor}
-          loadingMore={loadingMore}
-          onLoadMore={loadMoreFeed}
-          notice={notice}
-          onCompose={compose}
-          onToggleReaction={toggleReaction}
-          onOpenProfile={selectProfile}
-          onOpenPost={selectPost}
-          onPostUpdated={(p) => setPosts((prev) => prev.map((x) => (x.id === p.id ? p : x)))}
-          onPostDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
-        />
-      )}
+      {main}
       <RightPanel
         selection={selection}
         onOpenProfile={selectProfile}
-        onOpenCommunity={(slug) => void selectCommunity(slug)}
+        onOpenCommunity={selectCommunity}
         onOpenPost={selectPost}
         onOpenMembers={selectMembers}
       />
