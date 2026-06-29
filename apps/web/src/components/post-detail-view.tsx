@@ -3,8 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { canCreatePosts } from '@/lib/permissions';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
+import { MentionTextarea } from './mention-textarea';
 import { PostCard } from './post-card';
 import { FeedSkeleton } from './skeleton';
 
@@ -25,6 +27,7 @@ export function PostDetailView({
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mayReply, setMayReply] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -32,6 +35,16 @@ export function PostDetailView({
       const [p, r] = await Promise.all([api.getPost(postId), api.listReplies(postId)]);
       setPost(p);
       setReplies(r);
+      if (p.community?.slug) {
+        try {
+          const c = await api.getCommunity(p.community.slug);
+          setMayReply(canCreatePosts(c));
+        } catch {
+          setMayReply(false);
+        }
+      } else {
+        setMayReply(true);
+      }
     } catch {
       setPost(null);
     } finally {
@@ -109,6 +122,11 @@ export function PostDetailView({
 
           {/* Reply composer */}
           <div className="border-b border-border px-4 py-3">
+            {!mayReply ? (
+              <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                你在此社区没有回复权限。
+              </p>
+            ) : (
             <div className="flex gap-3">
               {user && (
                 <Avatar
@@ -119,11 +137,11 @@ export function PostDetailView({
                 />
               )}
               <div className="min-w-0 flex-1">
-                <textarea
+                <MentionTextarea
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={setText}
                   rows={2}
-                  placeholder="写下你的回复…"
+                  placeholder="写下你的回复… 输入 @ 提及用户"
                   className="w-full resize-none bg-transparent pt-1 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground"
                 />
                 <div className="mt-1 flex justify-end">
@@ -137,6 +155,7 @@ export function PostDetailView({
                 </div>
               </div>
             </div>
+            )}
           </div>
 
           {/* Replies */}

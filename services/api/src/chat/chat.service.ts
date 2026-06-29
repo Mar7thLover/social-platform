@@ -11,6 +11,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { BUS, type Publisher } from '../bus/bus.module';
 import { serializeChatMessage } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
+import { PermissionsService } from '../permissions/permissions.service';
 import type { SendMessageDto } from './dto';
 
 interface PageOpts {
@@ -23,11 +24,13 @@ export class ChatService {
   constructor(
     @Inject(DB) private readonly db: DbClient,
     @Inject(BUS) private readonly bus: Publisher,
+    private readonly permissions: PermissionsService,
   ) {}
 
   async send(actorId: string, channelId: string, dto: SendMessageDto) {
     const channel = await this.chatChannel(channelId);
     await this.assertMember(channel.communityId, actorId);
+    await this.permissions.assert(channel.communityId, actorId, 'SEND_MESSAGES');
 
     const id = uuidv7();
     const createdAt = new Date();
@@ -51,6 +54,7 @@ export class ChatService {
   async history(actorId: string, channelId: string, opts: PageOpts) {
     const channel = await this.chatChannel(channelId);
     await this.assertMember(channel.communityId, actorId);
+    await this.permissions.assert(channel.communityId, actorId, 'VIEW_CHANNELS');
 
     const limit = this.clampLimit(opts.limit);
     const conditions = [

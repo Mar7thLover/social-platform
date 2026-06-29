@@ -374,7 +374,7 @@ export function AppShell() {
       onOpenPost={selectPost}
     />
   ) : selection.kind === 'community' && selection.channel?.type === 'chat' ? (
-    <ChatView channel={selection.channel} communityName={selection.community.name} />
+    <ChatView channel={selection.channel} community={selection.community} />
   ) : selection.kind === 'explore' ? (
     <ExploreView
       communities={communities}
@@ -400,6 +400,7 @@ export function AppShell() {
       loadingMore={loadingMore}
       onLoadMore={loadMoreFeed}
       notice={notice}
+      composeCommunity={selection.kind === 'community' ? selection.community : null}
       onCompose={compose}
       onToggleReaction={toggleReaction}
       onOpenProfile={selectProfile}

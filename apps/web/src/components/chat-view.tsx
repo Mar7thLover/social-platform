@@ -1,24 +1,27 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Hash, Loader2, SendHorizonal } from 'lucide-react';
-import { api, type ChannelDto, type ChatMessageDto } from '@/lib/api';
+import { api, type ChannelDto, type ChatMessageDto, type CommunityDto } from '@/lib/api';
+import { canSendMessages } from '@/lib/permissions';
 import { useSocket } from '@/lib/socket';
 import { parseSticker, stickerMessage } from '@/lib/stickers';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
+import { MentionTextarea } from './mention-textarea';
 import { StickerPicker } from './sticker-picker';
 
 function clockTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 }
 
-export function ChatView({ channel, communityName }: { channel: ChannelDto; communityName: string }) {
+export function ChatView({ channel, community }: { channel: ChannelDto; community: CommunityDto }) {
   const socket = useSocket();
   const [messages, setMessages] = useState<ChatMessageDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const maySend = canSendMessages(community);
 
   // Load history when the channel changes (returned newest-first → show oldest-first).
   useEffect(() => {
@@ -33,7 +36,12 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
           setLoading(false);
         }
       })
-      .catch(() => active && setLoading(false));
+      .catch((e) => {
+        if (active) {
+          setLoading(false);
+          toast.error(errorMessage(e, '无法加载聊天记录'));
+        }
+      });
     return () => {
       active = false;
     };
@@ -60,20 +68,20 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
 
   async function send() {
     const content = text.trim();
-    if (!content || sending) return;
+    if (!content || sending || !maySend) return;
     setSending(true);
     try {
       await api.sendMessage(channel.id, content);
-      setText(''); // the realtime echo appends the message
+      setText('');
     } catch (e) {
-      toast.error(errorMessage(e, '发送失败')); // keep the text for a retry
+      toast.error(errorMessage(e, '发送失败'));
     } finally {
       setSending(false);
     }
   }
 
   async function sendSticker(url: string) {
-    if (sending) return;
+    if (sending || !maySend) return;
     setSending(true);
     try {
       await api.sendMessage(channel.id, stickerMessage(url));
@@ -91,7 +99,7 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
         <div className="min-w-0">
           <h1 className="truncate text-[17px] font-bold leading-tight">{channel.name}</h1>
           <p className="truncate text-xs text-muted-foreground">
-            {communityName}
+            {community.name}
             {channel.topic ? ` · ${channel.topic}` : ''}
           </p>
         </div>
@@ -134,30 +142,36 @@ export function ChatView({ channel, communityName }: { channel: ChannelDto; comm
       </div>
 
       <div className="border-t border-border p-3">
-        <div className="flex items-end gap-2 rounded-2xl border border-border bg-background/60 px-3 py-2 focus-within:border-primary/50">
-          <StickerPicker onPick={(url) => void sendSticker(url)} disabled={sending} />
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                void send();
-              }
-            }}
-            rows={1}
-            placeholder={`在 #${channel.name} 发消息…（Enter 发送，Shift+Enter 换行）`}
-            className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
-          />
-          <button
-            onClick={() => void send()}
-            disabled={sending || !text.trim()}
-            className="rounded-full bg-primary p-2 text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
-            title="发送"
-          >
-            <SendHorizonal className="h-[18px] w-[18px]" />
-          </button>
-        </div>
+        {!maySend ? (
+          <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground">
+            你在此社区没有发送消息的权限。
+          </p>
+        ) : (
+          <div className="flex items-end gap-2 rounded-2xl border border-border bg-background/60 px-3 py-2 focus-within:border-primary/50">
+            <StickerPicker onPick={(url) => void sendSticker(url)} disabled={sending} />
+            <MentionTextarea
+              value={text}
+              onChange={setText}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+              rows={1}
+              placeholder={`在 #${channel.name} 发消息…（Enter 发送，@ 提及）`}
+              className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+            />
+            <button
+              onClick={() => void send()}
+              disabled={sending || !text.trim()}
+              className="rounded-full bg-primary p-2 text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+              title="发送"
+            >
+              <SendHorizonal className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );

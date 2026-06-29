@@ -61,7 +61,12 @@ export function serializeCommunity(
   c: Community,
   actor: Actor,
   channels?: Channel[],
-  extra?: { joined?: boolean; membershipStatus?: string | null; myRole?: string | null },
+  extra?: {
+    joined?: boolean;
+    membershipStatus?: string | null;
+    myRole?: string | null;
+    myPermissions?: string[];
+  },
 ) {
   return {
     id: c.id,
@@ -77,6 +82,7 @@ export function serializeCommunity(
     joined: extra?.joined ?? false,
     membershipStatus: extra?.membershipStatus ?? null,
     myRole: extra?.myRole ?? null,
+    myPermissions: extra?.myPermissions ?? [],
     ownerActorId: c.ownerActorId,
     actor: serializeActor(actor),
     ...(channels ? { channels: channels.map(serializeChannel) } : {}),

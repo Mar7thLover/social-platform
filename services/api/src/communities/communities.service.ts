@@ -163,6 +163,7 @@ export class CommunitiesService {
 
     let membershipStatus: string | null = null;
     let myRole: string | null = null;
+    let myPermissions: string[] = [];
     if (viewerActorId) {
       const [m] = await this.db
         .select({ status: schema.memberships.status, role: schema.memberships.role })
@@ -176,12 +177,17 @@ export class CommunitiesService {
         .limit(1);
       membershipStatus = m?.status ?? null;
       myRole = m?.status === 'active' ? m.role : null;
+      if (m?.status === 'active') {
+        const effective = await this.permissions.effectivePermissions(community.id, viewerActorId);
+        myPermissions = [...effective];
+      }
     }
 
     return serializeCommunity(community, actor!, channels, {
       joined: membershipStatus === 'active',
       membershipStatus,
       myRole,
+      myPermissions,
     });
   }
 

@@ -1,7 +1,9 @@
 'use client';
 import { Bell } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type NotificationDto } from '@/lib/api';
+import { routeToPath } from '@/lib/routes';
 import { useSocket } from '@/lib/socket';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
@@ -45,6 +47,7 @@ function relativeTime(iso: string): string {
 }
 
 export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | 'down' }) {
+  const router = useRouter();
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationDto[]>([]);
@@ -143,6 +146,24 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
     }
   }, []);
 
+  const openNotification = useCallback(
+    (n: NotificationDto) => {
+      if (n.post?.id && ['mention', 'reply', 'reaction', 'repost'].includes(n.type)) {
+        router.push(routeToPath({ view: 'post', postId: n.post.id }));
+        setOpen(false);
+        return;
+      }
+      if (n.type === 'follow' || n.type === 'follow_request') {
+        const username = n.actor?.username;
+        if (username) {
+          router.push(routeToPath({ view: 'profile', username }));
+          setOpen(false);
+        }
+      }
+    },
+    [router],
+  );
+
   return (
     <div className="relative">
       <button
@@ -186,7 +207,11 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
                       n.readAt ? '' : 'bg-primary/10'
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openNotification(n)}
+                      className="flex w-full items-start gap-2.5 text-left"
+                    >
                       <Avatar seed={n.actor?.handle ?? n.id} name={actorName(n)} src={n.actor?.avatarUrl} className="mt-0.5 h-8 w-8 text-xs" />
                       <span className="min-w-0 flex-1">
                         <span className="block leading-snug">{describe(n)}</span>
@@ -195,7 +220,7 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
                         </span>
                       </span>
                       {!n.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
-                    </div>
+                    </button>
                     {(n.type === 'follow_request' || n.type === 'join_request') && n.actor && (
                       <div className="mt-2 flex gap-2 pl-10">
                         <button

@@ -175,6 +175,7 @@ export interface CommunityDto {
   joined?: boolean;
   membershipStatus?: string | null;
   myRole?: string | null;
+  myPermissions?: string[];
   ownerActorId?: string;
   actor: ActorDto;
   channels?: ChannelDto[];
