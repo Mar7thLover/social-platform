@@ -4,11 +4,15 @@ import type { CommunityDto, PostDto } from '@/lib/api';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
 import { FeedSkeleton } from './skeleton';
+import { LoadMoreSentinel } from './load-more-sentinel';
 
 export function ExploreView({
   communities,
   posts,
   loading,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   onSelectCommunity,
   onToggleReaction,
   onOpenProfile,
@@ -19,6 +23,9 @@ export function ExploreView({
   communities: CommunityDto[];
   posts: PostDto[];
   loading: boolean;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   onSelectCommunity: (slug: string) => void;
   onToggleReaction: (post: PostDto, emoji: string) => void;
   onOpenProfile: (username: string) => void;
@@ -83,6 +90,11 @@ export function ExploreView({
                 onDeleted={onPostDeleted}
               />
             ))}
+            <LoadMoreSentinel
+              hasMore={!!hasMore}
+              loading={!!loadingMore}
+              onLoadMore={onLoadMore ?? (() => {})}
+            />
           </div>
         )}
       </div>

@@ -10,11 +10,13 @@ import { ConfigService } from '@nestjs/config';
 import { and, asc, desc, eq, schema, sql } from '@social/db';
 import { ROLE_RANK, roleAtLeast, type MembershipRole } from '@social/types';
 import { v7 as uuidv7 } from 'uuid';
+import { accountIdForActor } from '../common/accounts';
 import { recordActivity } from '../common/activity-log';
 import { generateActorKeyPair } from '../common/keys';
 import { serializeActor, serializeChannel, serializeCommunity } from '../common/serializers';
 import { communityActorUris } from '../common/uris';
 import { DB, type DbClient } from '../db/db.module';
+import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { SearchService } from '../search/search.service';
 import type {
@@ -39,6 +41,7 @@ export class CommunitiesService {
     private readonly config: ConfigService,
     private readonly search: SearchService,
     private readonly permissions: PermissionsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private get domain(): string {
@@ -251,6 +254,7 @@ export class CommunitiesService {
     }
 
     const status = community.joinPolicy === 'open' ? 'active' : 'pending';
+    let notif: CreatedNotification | null = null;
     await this.db.transaction(async (tx) => {
       await tx.insert(schema.memberships).values({
         id: uuidv7(),
@@ -270,7 +274,20 @@ export class CommunitiesService {
         actorId: currentActorId,
         targetUri: communityActorUris(this.domain, community.slug).uri,
       });
+
+      if (status === 'pending') {
+        const ownerAccountId = await accountIdForActor(tx, community.ownerActorId);
+        if (ownerAccountId) {
+          notif = await this.notifications.create(tx, {
+            accountId: ownerAccountId,
+            type: 'join_request',
+            actorId: currentActorId,
+            data: { communitySlug: community.slug, communityName: community.name },
+          });
+        }
+      }
     });
+    if (notif) await this.notifications.emitCreated(notif);
     return { status };
   }
 
@@ -302,6 +319,46 @@ export class CommunitiesService {
       }
     });
     return { left: true };
+  }
+
+  async reviewMembership(
+    currentActorId: string,
+    slug: string,
+    targetActorId: string,
+    action: 'approve' | 'reject',
+  ) {
+    const community = await this.findCommunityRow(slug);
+    await this.assertRole(community.id, currentActorId, 'admin');
+
+    const [membership] = await this.db
+      .select()
+      .from(schema.memberships)
+      .where(
+        and(
+          eq(schema.memberships.communityId, community.id),
+          eq(schema.memberships.actorId, targetActorId),
+          eq(schema.memberships.status, 'pending'),
+        ),
+      )
+      .limit(1);
+    if (!membership) throw new NotFoundException('pending membership not found');
+
+    if (action === 'approve') {
+      await this.db.transaction(async (tx) => {
+        await tx
+          .update(schema.memberships)
+          .set({ status: 'active' })
+          .where(eq(schema.memberships.id, membership.id));
+        await tx
+          .update(schema.communities)
+          .set({ memberCount: sql`${schema.communities.memberCount} + 1` })
+          .where(eq(schema.communities.id, community.id));
+      });
+      return { status: 'active' as const };
+    }
+
+    await this.db.delete(schema.memberships).where(eq(schema.memberships.id, membership.id));
+    return { status: 'rejected' as const };
   }
 
   async setMemberRole(

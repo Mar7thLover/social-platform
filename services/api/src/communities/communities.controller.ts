@@ -20,6 +20,7 @@ import { CommunitiesService } from './communities.service';
 import {
   CreateChannelDto,
   CreateCommunityDto,
+  ReviewMembershipDto,
   SetMemberRoleDto,
   UpdateChannelDto,
   UpdateCommunityDto,
@@ -122,6 +123,17 @@ export class CommunitiesController {
     @Body() dto: SetMemberRoleDto,
   ) {
     return this.communities.setMemberRole(this.actorId(user), slug, actorId, dto.role);
+  }
+
+  @Post(':slug/members/:actorId/review')
+  @UseGuards(JwtAuthGuard)
+  reviewMember(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('slug') slug: string,
+    @Param('actorId', ParseUUIDPipe) actorId: string,
+    @Body() dto: ReviewMembershipDto,
+  ) {
+    return this.communities.reviewMembership(this.actorId(user), slug, actorId, dto.action);
   }
 
   @Post(':slug/join')

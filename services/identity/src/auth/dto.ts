@@ -28,3 +28,9 @@ export class LoginDto {
   @IsString()
   password!: string;
 }
+
+export class RefreshDto {
+  @IsString()
+  @MinLength(16)
+  refreshToken!: string;
+}

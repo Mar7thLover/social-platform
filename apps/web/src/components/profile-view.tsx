@@ -90,21 +90,42 @@ export function ProfileView({
 
   const toggleFollow = useCallback(async () => {
     if (!profile || profile.isSelf || busy) return;
-    const next = !profile.following;
-    setProfile({
-      ...profile,
-      following: next,
-      actor: {
-        ...profile.actor,
-        followersCount: profile.actor.followersCount + (next ? 1 : -1),
-      },
-    });
+    const wasFollowing = profile.following;
+    const wasPending = profile.followPending ?? false;
     setBusy(true);
     try {
-      if (next) await api.follow(profile.actor.id);
-      else await api.unfollowActor(profile.actor.id);
+      if (wasFollowing || wasPending) {
+        await api.unfollowActor(profile.actor.id);
+        setProfile((p) =>
+          p
+            ? {
+                ...p,
+                following: false,
+                followPending: false,
+                actor: {
+                  ...p.actor,
+                  followersCount: wasFollowing ? p.actor.followersCount - 1 : p.actor.followersCount,
+                },
+              }
+            : p,
+        );
+      } else {
+        const res = await api.follow(profile.actor.id);
+        setProfile((p) =>
+          p
+            ? {
+                ...p,
+                following: res.following,
+                followPending: res.state === 'pending',
+                actor: {
+                  ...p.actor,
+                  followersCount: res.following ? p.actor.followersCount + 1 : p.actor.followersCount,
+                },
+              }
+            : p,
+        );
+      }
     } catch (e) {
-      setProfile((p) => (p ? { ...p, following: !next } : p)); // revert
       toast.error(errorMessage(e, '操作失败'));
     } finally {
       setBusy(false);
@@ -207,10 +228,12 @@ export function ProfileView({
               className={`rounded-full px-6 py-2 text-sm font-semibold transition-all disabled:opacity-50 ${
                 profile.following
                   ? 'border border-border bg-card hover:border-destructive/50 hover:text-destructive'
-                  : 'bg-primary text-primary-foreground shadow-md shadow-primary/30 hover:brightness-110'
+                  : profile.followPending
+                    ? 'border border-amber-500/40 bg-amber-500/10 text-amber-600 hover:border-destructive/50 hover:text-destructive dark:text-amber-400'
+                    : 'bg-primary text-primary-foreground shadow-md shadow-primary/30 hover:brightness-110'
               }`}
             >
-              {profile.following ? '已关注' : '关注'}
+              {profile.following ? '已关注' : profile.followPending ? '已请求' : '关注'}
             </button>
           )}
         </div>

@@ -7,6 +7,7 @@ import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
 import { FeedSkeleton } from './skeleton';
+import { LoadMoreSentinel } from './load-more-sentinel';
 
 const MAX_MEDIA = 4;
 
@@ -15,6 +16,9 @@ export function Feed({
   subtitle,
   posts,
   loading,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   notice,
   onCompose,
   onToggleReaction,
@@ -27,6 +31,9 @@ export function Feed({
   subtitle: string;
   posts: PostDto[];
   loading: boolean;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   notice: string | null;
   onCompose: (content: string, mediaIds: string[], visibility: string) => Promise<void>;
   onToggleReaction: (post: PostDto, emoji: string) => void;
@@ -216,6 +223,11 @@ export function Feed({
                 onDeleted={onPostDeleted}
               />
             ))}
+            <LoadMoreSentinel
+              hasMore={!!hasMore}
+              loading={!!loadingMore}
+              onLoadMore={onLoadMore ?? (() => {})}
+            />
           </div>
         )}
       </div>

@@ -2,6 +2,7 @@
 const IDENTITY = process.env.NEXT_PUBLIC_IDENTITY_URL ?? 'http://localhost:4001/api';
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4002/api';
 const TOKEN_KEY = 'social.token';
+const REFRESH_KEY = 'social.refresh';
 
 export function getToken(): string | null {
   return typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_KEY) : null;
@@ -9,8 +10,37 @@ export function getToken(): string | null {
 export function setToken(token: string): void {
   window.localStorage.setItem(TOKEN_KEY, token);
 }
-export function clearToken(): void {
+export function getRefreshToken(): string | null {
+  return typeof window !== 'undefined' ? window.localStorage.getItem(REFRESH_KEY) : null;
+}
+export function setRefreshToken(token: string): void {
+  window.localStorage.setItem(REFRESH_KEY, token);
+}
+export function clearTokens(): void {
   window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(REFRESH_KEY);
+}
+/** @deprecated use clearTokens */
+export function clearToken(): void {
+  clearTokens();
+}
+
+export function setAuthTokens(accessToken: string, refreshToken: string): void {
+  setToken(accessToken);
+  setRefreshToken(refreshToken);
+}
+
+type SessionExpiredListener = () => void;
+const sessionExpiredListeners = new Set<SessionExpiredListener>();
+
+export function onSessionExpired(listener: SessionExpiredListener): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => sessionExpiredListeners.delete(listener);
+}
+
+function notifySessionExpired(): void {
+  clearTokens();
+  for (const listener of sessionExpiredListeners) listener();
 }
 
 export class ApiError extends Error {
@@ -22,7 +52,45 @@ export class ApiError extends Error {
   }
 }
 
-async function req<T>(base: string, path: string, opts: RequestInit = {}): Promise<T> {
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshSession(): Promise<boolean> {
+  const refresh = getRefreshToken();
+  if (!refresh) return false;
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${IDENTITY}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: refresh }),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as AuthResult;
+        setAuthTokens(data.accessToken, data.refreshToken);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+  }
+  return refreshInFlight;
+}
+
+async function parseError(res: Response): Promise<string> {
+  let message = res.statusText;
+  try {
+    const body = (await res.json()) as { message?: string | string[] };
+    if (body.message) message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
+  } catch {
+    /* non-JSON error body */
+  }
+  return message;
+}
+
+async function req<T>(base: string, path: string, opts: RequestInit = {}, retried = false): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -31,18 +99,29 @@ async function req<T>(base: string, path: string, opts: RequestInit = {}): Promi
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`${base}${path}`, { ...opts, headers });
-  if (!res.ok) {
-    let message = res.statusText;
-    try {
-      const body = (await res.json()) as { message?: string | string[] };
-      if (body.message) message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
-    } catch {
-      /* non-JSON error body */
-    }
-    throw new ApiError(res.status, message);
+  if (res.status === 401 && !retried && path !== '/auth/refresh' && path !== '/auth/login' && path !== '/auth/register') {
+    const ok = await tryRefreshSession();
+    if (ok) return req<T>(base, path, opts, true);
+    notifySessionExpired();
   }
+  if (!res.ok) throw new ApiError(res.status, await parseError(res));
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+async function uploadReq(url: string, fd: FormData, retried = false): Promise<Response> {
+  const token = getToken();
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: fd,
+  });
+  if (res.status === 401 && !retried) {
+    const ok = await tryRefreshSession();
+    if (ok) return uploadReq(url, fd, true);
+    notifySessionExpired();
+  }
+  return res;
 }
 
 // --- DTOs (mirror the services' serializers) ---
@@ -64,6 +143,7 @@ export interface ActorDto {
 export interface ProfileDto {
   actor: ActorDto;
   following: boolean;
+  followPending?: boolean;
   isSelf: boolean;
 }
 export interface AccountDto {
@@ -254,6 +334,22 @@ export const api = {
     req<AuthResult>(IDENTITY, '/auth/register', { method: 'POST', body: JSON.stringify(b) }),
   login: (b: { email: string; password: string }) =>
     req<AuthResult>(IDENTITY, '/auth/login', { method: 'POST', body: JSON.stringify(b) }),
+  refresh: () => {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) return Promise.reject(new ApiError(401, 'no refresh token'));
+    return req<AuthResult>(IDENTITY, '/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    });
+  },
+  logout: () => {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) return Promise.resolve({ ok: true });
+    return req<{ ok: boolean }>(IDENTITY, '/auth/logout', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    });
+  },
   me: () => req<AccountDto>(IDENTITY, '/auth/me'),
 
   listCommunities: () => req<CommunityDto[]>(API, '/communities'),
@@ -285,6 +381,11 @@ export const api = {
   setDefaultChannel: (slug: string, channelId: string) =>
     req<{ defaultChannelId: string }>(API, `/communities/${slug}/channels/${channelId}/default`, {
       method: 'POST',
+    }),
+  reviewMembership: (slug: string, actorId: string, action: 'approve' | 'reject') =>
+    req<{ status: string }>(API, `/communities/${slug}/members/${actorId}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
     }),
   listMembers: (slug: string) => req<MemberDto[]>(API, `/communities/${slug}/members`),
   setMemberRole: (slug: string, actorId: string, role: string) =>
@@ -339,25 +440,11 @@ export const api = {
 
   listEmojis: () => req<CustomEmoji[]>(API, '/emojis'),
   uploadEmoji: async (shortcode: string, file: File): Promise<CustomEmoji> => {
-    const token = getToken();
     const fd = new FormData();
     fd.append('shortcode', shortcode);
     fd.append('file', file);
-    const res = await fetch(`${API}/emojis`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: fd,
-    });
-    if (!res.ok) {
-      let message = res.statusText;
-      try {
-        const b = (await res.json()) as { message?: string | string[] };
-        if (b.message) message = Array.isArray(b.message) ? b.message.join(', ') : b.message;
-      } catch {
-        /* non-JSON */
-      }
-      throw new ApiError(res.status, message);
-    }
+    const res = await uploadReq(`${API}/emojis`, fd);
+    if (!res.ok) throw new ApiError(res.status, await parseError(res));
     return (await res.json()) as CustomEmoji;
   },
 
@@ -372,24 +459,10 @@ export const api = {
   }) => req<PostDto>(API, '/posts', { method: 'POST', body: JSON.stringify(b) }),
 
   uploadMedia: async (file: File): Promise<MediaDto> => {
-    const token = getToken();
     const fd = new FormData();
     fd.append('file', file);
-    const res = await fetch(`${API}/media`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: fd,
-    });
-    if (!res.ok) {
-      let message = res.statusText;
-      try {
-        const body = (await res.json()) as { message?: string | string[] };
-        if (body.message) message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
-      } catch {
-        /* non-JSON error */
-      }
-      throw new ApiError(res.status, message);
-    }
+    const res = await uploadReq(`${API}/media`, fd);
+    if (!res.ok) throw new ApiError(res.status, await parseError(res));
     return (await res.json()) as MediaDto;
   },
   react: (id: string, emoji?: string) =>
@@ -404,13 +477,29 @@ export const api = {
       { method: 'DELETE' },
     ),
 
-  homeTimeline: () => req<TimelinePage>(API, '/timeline/home'),
-  publicTimeline: () => req<TimelinePage>(API, '/timeline/public'),
-  communityTimeline: (slug: string) => req<TimelinePage>(API, `/timeline/community/${slug}`),
+  homeTimeline: (before?: string) =>
+    req<TimelinePage>(API, `/timeline/home${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  publicTimeline: (before?: string) =>
+    req<TimelinePage>(API, `/timeline/public${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  communityTimeline: (slug: string, before?: string) =>
+    req<TimelinePage>(
+      API,
+      `/timeline/community/${slug}${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+    ),
+  channelTimeline: (channelId: string, before?: string) =>
+    req<TimelinePage>(
+      API,
+      `/timeline/channel/${channelId}${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+    ),
 
-  follow: (actorId: string) => req<{ following: boolean }>(API, `/follows/${actorId}`, { method: 'POST' }),
+  follow: (actorId: string) =>
+    req<{ following: boolean; state?: string }>(API, `/follows/${actorId}`, { method: 'POST' }),
   unfollowActor: (actorId: string) =>
     req<{ following: boolean }>(API, `/follows/${actorId}`, { method: 'DELETE' }),
+  acceptFollow: (actorId: string) =>
+    req<{ following: boolean; state: string }>(API, `/follows/${actorId}/accept`, { method: 'POST' }),
+  rejectFollow: (actorId: string) =>
+    req<{ following: boolean; state: string }>(API, `/follows/${actorId}/reject`, { method: 'POST' }),
 
   getProfile: (username: string) => req<ProfileDto>(API, `/users/${username}`),
   getActivity: (username: string) =>
@@ -458,25 +547,11 @@ export const api = {
 
   listStickers: () => req<Sticker[]>(API, '/stickers'),
   uploadSticker: async (name: string, file: File): Promise<Sticker> => {
-    const token = getToken();
     const fd = new FormData();
     fd.append('name', name);
     fd.append('file', file);
-    const res = await fetch(`${API}/stickers`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: fd,
-    });
-    if (!res.ok) {
-      let message = res.statusText;
-      try {
-        const b = (await res.json()) as { message?: string | string[] };
-        if (b.message) message = Array.isArray(b.message) ? b.message.join(', ') : b.message;
-      } catch {
-        /* non-JSON */
-      }
-      throw new ApiError(res.status, message);
-    }
+    const res = await uploadReq(`${API}/stickers`, fd);
+    if (!res.ok) throw new ApiError(res.status, await parseError(res));
     return (await res.json()) as Sticker;
   },
 

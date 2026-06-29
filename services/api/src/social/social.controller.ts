@@ -23,6 +23,22 @@ export class SocialController {
     return this.social.follow(this.actorId(user), actorId);
   }
 
+  @Post(':actorId/accept')
+  acceptFollow(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('actorId', ParseUUIDPipe) actorId: string,
+  ) {
+    return this.social.respondToFollowRequest(this.actorId(user), actorId, true);
+  }
+
+  @Post(':actorId/reject')
+  rejectFollow(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('actorId', ParseUUIDPipe) actorId: string,
+  ) {
+    return this.social.respondToFollowRequest(this.actorId(user), actorId, false);
+  }
+
   @Delete(':actorId')
   unfollow(
     @CurrentUser() user: JwtPayload | undefined,

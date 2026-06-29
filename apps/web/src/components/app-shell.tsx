@@ -37,6 +37,8 @@ export function AppShell() {
   const [selection, setSelection] = useState<Selection>({ kind: 'home' });
   const [posts, setPosts] = useState<PostDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const showChat = selection.kind === 'community' && selection.channel?.type === 'chat';
@@ -49,24 +51,39 @@ export function AppShell() {
     }
   }, []);
 
-  const loadFeed = useCallback(async (sel: Selection) => {
+  const loadFeed = useCallback(async (sel: Selection, before?: string) => {
     if (sel.kind !== 'home' && sel.kind !== 'community' && sel.kind !== 'explore') return;
-    setLoading(true);
+    const isMore = !!before;
+    if (isMore) setLoadingMore(true);
+    else setLoading(true);
     try {
       const page =
         sel.kind === 'home'
-          ? await api.homeTimeline()
+          ? await api.homeTimeline(before)
           : sel.kind === 'explore'
-            ? await api.publicTimeline()
-            : await api.communityTimeline(sel.community.slug);
-      setPosts(page.items);
+            ? await api.publicTimeline(before)
+            : sel.kind === 'community' && sel.channel && sel.channel.type !== 'chat'
+              ? await api.channelTimeline(sel.channel.id, before)
+              : await api.communityTimeline(sel.community.slug, before);
+      setPosts((prev) => (isMore ? [...prev, ...page.items] : page.items));
+      setNextCursor(page.nextCursor);
+      if (!isMore) setNotice(null);
     } catch (err) {
-      setNotice(err instanceof ApiError ? err.message : '加载失败');
-      setPosts([]);
+      if (!isMore) {
+        setNotice(err instanceof ApiError ? err.message : '加载失败');
+        setPosts([]);
+      }
+      setNextCursor(null);
     } finally {
-      setLoading(false);
+      if (isMore) setLoadingMore(false);
+      else setLoading(false);
     }
   }, []);
+
+  const loadMoreFeed = useCallback(() => {
+    if (!nextCursor || loadingMore || loading) return;
+    void loadFeed(selection, nextCursor);
+  }, [nextCursor, loadingMore, loading, loadFeed, selection]);
 
   useEffect(() => {
     void loadCommunities();
@@ -81,9 +98,12 @@ export function AppShell() {
   useEffect(() => {
     if (!socket || selection.kind !== 'community' || showChat) return;
     const communityId = selection.community.id;
+    const channelId =
+      selection.channel && selection.channel.type !== 'chat' ? selection.channel.id : null;
     void socket.emit('subscribe:community', communityId);
     const onPost = (post: PostDto) => {
       if (post.community?.id !== communityId) return;
+      if (channelId && post.channel?.id !== channelId) return;
       setPosts((prev) => (prev.some((p) => p.id === post.id) ? prev : [post, ...prev]));
     };
     socket.on('post', onPost);
@@ -179,10 +199,13 @@ export function AppShell() {
   const join = useCallback(
     async (slug: string) => {
       try {
-        await api.joinCommunity(slug);
+        const res = await api.joinCommunity(slug);
         await refreshCommunity(slug);
         await loadCommunities();
         setNotice(null);
+        if (res.status === 'pending') {
+          toast.success('已提交加入申请，等待管理员审核');
+        }
       } catch (err) {
         setNotice(err instanceof ApiError ? err.message : '加入失败');
       }
@@ -208,7 +231,9 @@ export function AppShell() {
     async (content: string, mediaIds: string[], visibility: string) => {
       const channelId =
         selection.kind === 'community'
-          ? selection.community.channels?.find((c) => c.isDefault)?.id
+          ? selection.channel && selection.channel.type !== 'chat'
+            ? selection.channel.id
+            : selection.community.channels?.find((c) => c.isDefault)?.id
           : undefined;
       try {
         await api.createPost({ content, channelId, mediaIds, visibility });
@@ -250,13 +275,17 @@ export function AppShell() {
 
   const title =
     selection.kind === 'community'
-      ? selection.community.name
+      ? selection.channel && selection.channel.type !== 'chat'
+        ? `# ${selection.channel.name}`
+        : selection.community.name
       : selection.kind === 'explore'
         ? '探索'
         : '主页时间线';
   const subtitle =
     selection.kind === 'community'
-      ? (selection.community.description ?? `${selection.community.memberCount} 名成员`)
+      ? selection.channel && selection.channel.type !== 'chat'
+        ? (selection.channel.topic ?? selection.community.name)
+        : (selection.community.description ?? `${selection.community.memberCount} 名成员`)
       : selection.kind === 'explore'
         ? '全域公开帖子'
         : '关注 · 已加入社区';
@@ -328,6 +357,9 @@ export function AppShell() {
           communities={communities}
           posts={posts}
           loading={loading}
+          hasMore={!!nextCursor}
+          loadingMore={loadingMore}
+          onLoadMore={loadMoreFeed}
           onSelectCommunity={(slug) => void selectCommunity(slug)}
           onToggleReaction={toggleReaction}
           onOpenProfile={selectProfile}
@@ -341,6 +373,9 @@ export function AppShell() {
           subtitle={subtitle}
           posts={posts}
           loading={loading}
+          hasMore={!!nextCursor}
+          loadingMore={loadingMore}
+          onLoadMore={loadMoreFeed}
           notice={notice}
           onCompose={compose}
           onToggleReaction={toggleReaction}

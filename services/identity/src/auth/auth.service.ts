@@ -9,7 +9,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { DB, type DbClient } from '../db/db.module';
 import { generateActorKeyPair } from '../crypto/keys';
 import { actorUris } from '../federation/uris';
-import type { LoginDto, RegisterDto } from './dto';
+import type { LoginDto, RefreshDto, RegisterDto } from './dto';
 
 type Account = typeof schema.accounts.$inferSelect;
 type Actor = typeof schema.actors.$inferSelect;
@@ -94,6 +94,42 @@ export class AuthService {
       .limit(1);
 
     return this.issueSession(account, actor!);
+  }
+
+  async refresh(dto: RefreshDto) {
+    const tokenHash = createHash('sha256').update(dto.refreshToken).digest('hex');
+    const [session] = await this.db
+      .select()
+      .from(schema.sessions)
+      .where(eq(schema.sessions.tokenHash, tokenHash))
+      .limit(1);
+    if (!session || session.expiresAt.getTime() <= Date.now()) {
+      throw new UnauthorizedException('invalid or expired refresh token');
+    }
+
+    const [account] = await this.db
+      .select()
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, session.accountId))
+      .limit(1);
+    if (!account) throw new UnauthorizedException();
+
+    const [actor] = await this.db
+      .select()
+      .from(schema.actors)
+      .where(eq(schema.actors.id, account.actorId))
+      .limit(1);
+    if (!actor) throw new UnauthorizedException();
+
+    // Rotate refresh token — one-time use.
+    await this.db.delete(schema.sessions).where(eq(schema.sessions.id, session.id));
+    return this.issueSession(account, actor);
+  }
+
+  async logout(refreshToken: string) {
+    const tokenHash = createHash('sha256').update(refreshToken).digest('hex');
+    await this.db.delete(schema.sessions).where(eq(schema.sessions.tokenHash, tokenHash));
+    return { ok: true };
   }
 
   async me(accountId: string) {

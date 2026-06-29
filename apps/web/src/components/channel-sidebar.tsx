@@ -120,6 +120,10 @@ export function ChannelSidebar({
                   <span className="group-hover:hidden">✓ 已加入</span>
                   <span className="hidden group-hover:inline">退出社区</span>
                 </button>
+              ) : community.membershipStatus === 'pending' ? (
+                <div className="mt-3 w-full rounded-lg border border-amber-500/30 bg-amber-500/10 py-1.5 text-center text-xs font-medium text-amber-600 dark:text-amber-400">
+                  申请审核中…
+                </div>
               ) : community.joinPolicy === 'closed' ? (
                 <div className="mt-3 w-full rounded-lg border border-border py-1.5 text-center text-xs font-medium text-muted-foreground">
                   暂不开放加入

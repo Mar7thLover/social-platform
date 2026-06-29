@@ -1,13 +1,22 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, clearToken, getToken, setToken, type AccountDto } from './api';
+import {
+  api,
+  clearTokens,
+  getRefreshToken,
+  getToken,
+  onSessionExpired,
+  setAuthTokens,
+  type AccountDto,
+} from './api';
+import { toast } from './toast';
 
 interface AuthContextValue {
   user: AccountDto | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (b: { username: string; email: string; password: string; displayName?: string }) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -18,6 +27,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    return onSessionExpired(() => {
+      setUser(null);
+      toast.error('登录已过期，请重新登录');
+    });
+  }, []);
+
+  useEffect(() => {
     let active = true;
     (async () => {
       if (getToken()) {
@@ -25,7 +41,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const me = await api.me();
           if (active) setUser(me);
         } catch {
-          clearToken();
+          if (getRefreshToken()) {
+            try {
+              const res = await api.refresh();
+              setAuthTokens(res.accessToken, res.refreshToken);
+              const me = await api.me();
+              if (active) setUser(me);
+            } catch {
+              clearTokens();
+            }
+          } else {
+            clearTokens();
+          }
         }
       }
       if (active) setLoading(false);
@@ -37,21 +64,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await api.login({ email, password });
-    setToken(res.accessToken);
+    setAuthTokens(res.accessToken, res.refreshToken);
     setUser(res.account);
   }, []);
 
   const register = useCallback(
     async (b: { username: string; email: string; password: string; displayName?: string }) => {
       const res = await api.register(b);
-      setToken(res.accessToken);
+      setAuthTokens(res.accessToken, res.refreshToken);
       setUser(res.account);
     },
     [],
   );
 
-  const logout = useCallback(() => {
-    clearToken();
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      /* best-effort server revoke */
+    }
+    clearTokens();
     setUser(null);
   }, []);
 
