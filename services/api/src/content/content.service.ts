@@ -12,6 +12,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { BUS, type Publisher } from '../bus/bus.module';
 import { accountIdForActor } from '../common/accounts';
 import { recordActivity } from '../common/activity-log';
+import { parseMentions } from '../common/mentions';
 import { renderMarkdown } from '../common/markdown';
 import { reactionGroupsForPosts } from '../common/reactions';
 import { hydrateReposts } from '../common/reposts';
@@ -21,6 +22,7 @@ import { CommunitiesService } from '../communities/communities.service';
 import { DB, type DbClient } from '../db/db.module';
 import { MediaService } from '../media/media.service';
 import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
+import { PermissionsService } from '../permissions/permissions.service';
 import { SearchService } from '../search/search.service';
 import type { CreatePostDto, ReactDto } from './dto';
 
@@ -34,6 +36,7 @@ export class ContentService {
     private readonly notifications: NotificationsService,
     private readonly media: MediaService,
     private readonly communities: CommunitiesService,
+    private readonly permissions: PermissionsService,
     private readonly search: SearchService,
     @Inject(BUS) private readonly bus: Publisher,
   ) {}
@@ -67,19 +70,17 @@ export class ContentService {
       communityId = community.id;
     }
 
-    if (communityId) {
-      await this.assertMembership(communityId, currentActorId);
-    }
-
-    // Threading.
+    // Threading — also load parent community for permission checks.
     let rootId: string | null = null;
     let parentAuthorId: string | null = null;
+    let parentCommunityId: string | null = null;
     if (dto.inReplyToId) {
       const [parent] = await this.db
         .select({
           id: schema.posts.id,
           rootId: schema.posts.rootId,
           actorId: schema.posts.actorId,
+          communityId: schema.posts.communityId,
         })
         .from(schema.posts)
         .where(eq(schema.posts.id, dto.inReplyToId))
@@ -87,6 +88,13 @@ export class ContentService {
       if (!parent) throw new NotFoundException('parent post not found');
       rootId = parent.rootId ?? parent.id;
       parentAuthorId = parent.actorId;
+      parentCommunityId = parent.communityId;
+    }
+
+    const permissionCommunityId = communityId ?? parentCommunityId;
+    if (permissionCommunityId) {
+      await this.assertMembership(permissionCommunityId, currentActorId);
+      await this.permissions.assert(permissionCommunityId, currentActorId, 'CREATE_POSTS');
     }
 
     const type = dto.type ?? (dto.title ? 'article' : 'note');
@@ -95,7 +103,8 @@ export class ContentService {
     }
 
     const id = uuidv7();
-    let notif: CreatedNotification | null = null;
+    const pendingNotifs: CreatedNotification[] = [];
+    const mentionedUsernames = parseMentions(dto.content);
     await this.db.transaction(async (tx) => {
       await tx.insert(schema.posts).values({
         id,
@@ -136,21 +145,53 @@ export class ContentService {
         objectUri: postUri(domain, id),
       });
 
+      const skipMentionActorIds = new Set<string>([currentActorId]);
+      if (parentAuthorId) skipMentionActorIds.add(parentAuthorId);
+
       // Notify the parent author of a reply (skip self-replies).
       if (parentAuthorId && parentAuthorId !== currentActorId) {
         const recipientId = await accountIdForActor(tx, parentAuthorId);
         if (recipientId) {
-          notif = await this.notifications.create(tx, {
-            accountId: recipientId,
-            type: 'reply',
-            actorId: currentActorId,
-            postId: id,
-          });
+          pendingNotifs.push(
+            await this.notifications.create(tx, {
+              accountId: recipientId,
+              type: 'reply',
+              actorId: currentActorId,
+              postId: id,
+            }),
+          );
+        }
+      }
+
+      for (const username of mentionedUsernames) {
+        const [mentioned] = await tx
+          .select({ id: schema.actors.id })
+          .from(schema.actors)
+          .where(
+            and(
+              eq(schema.actors.username, username),
+              eq(schema.actors.isLocal, true),
+              eq(schema.actors.type, 'person'),
+            ),
+          )
+          .limit(1);
+        if (!mentioned || skipMentionActorIds.has(mentioned.id)) continue;
+        skipMentionActorIds.add(mentioned.id);
+        const recipientId = await accountIdForActor(tx, mentioned.id);
+        if (recipientId) {
+          pendingNotifs.push(
+            await this.notifications.create(tx, {
+              accountId: recipientId,
+              type: 'mention',
+              actorId: currentActorId,
+              postId: id,
+            }),
+          );
         }
       }
     });
 
-    if (notif) await this.notifications.emitCreated(notif);
+    for (const n of pendingNotifs) await this.notifications.emitCreated(n);
 
     const serialized = await this.serialize(id, currentActorId);
     // Top-level posts fan out live to the community room (replies stay out of feeds).
@@ -213,9 +254,10 @@ export class ContentService {
       .limit(1);
     if (!post || post.deletedAt) throw new NotFoundException('post not found');
     if (post.actorId !== currentActorId) {
-      const canModerate = post.communityId
-        ? await this.communities.isModerator(post.communityId, currentActorId)
-        : false;
+      if (!post.communityId) throw new ForbiddenException('not your post');
+      const canModerate =
+        (await this.communities.isModerator(post.communityId, currentActorId)) ||
+        (await this.permissions.can(post.communityId, currentActorId, 'MANAGE_MESSAGES'));
       if (!canModerate) throw new ForbiddenException('not your post');
     }
 
@@ -256,12 +298,23 @@ export class ContentService {
 
   async setPinned(currentActorId: string, postId: string, pinned: boolean) {
     const [post] = await this.db
-      .select({ id: schema.posts.id, actorId: schema.posts.actorId, deletedAt: schema.posts.deletedAt })
+      .select({
+        id: schema.posts.id,
+        actorId: schema.posts.actorId,
+        communityId: schema.posts.communityId,
+        deletedAt: schema.posts.deletedAt,
+      })
       .from(schema.posts)
       .where(eq(schema.posts.id, postId))
       .limit(1);
     if (!post || post.deletedAt) throw new NotFoundException('post not found');
-    if (post.actorId !== currentActorId) throw new ForbiddenException('not your post');
+    if (post.actorId !== currentActorId) {
+      if (!post.communityId) throw new ForbiddenException('not your post');
+      const canModerate =
+        (await this.communities.isModerator(post.communityId, currentActorId)) ||
+        (await this.permissions.can(post.communityId, currentActorId, 'MANAGE_MESSAGES'));
+      if (!canModerate) throw new ForbiddenException('not your post');
+    }
     await this.db
       .update(schema.posts)
       .set({ pinnedAt: pinned ? new Date() : null })

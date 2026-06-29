@@ -54,6 +54,14 @@ export class PermissionsService {
       membership.role === 'admin';
     if (isOwner) return resolvePermissions([], { isOwner: true });
 
+    const effective = resolvePermissions([], {});
+
+    // Baseline moderator carries core moderation powers even without custom roles.
+    if (membership.role === 'moderator') {
+      effective.add('MANAGE_MESSAGES');
+      effective.add('KICK_MEMBERS');
+    }
+
     // Union: the default role + every custom role the member is assigned.
     const assigned = await this.db
       .select({ id: schema.memberRoles.roleId })
@@ -80,7 +88,9 @@ export class PermissionsService {
         ),
       );
 
-    return resolvePermissions(roleRows.map((r) => r.permissions));
+    const fromRoles = resolvePermissions(roleRows.map((r) => r.permissions));
+    for (const p of fromRoles) effective.add(p);
+    return effective;
   }
 
   /** Whether the actor has a given permission in the community. */

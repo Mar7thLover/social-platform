@@ -63,6 +63,11 @@ export class SetMemberRoleDto {
   role!: MembershipRole;
 }
 
+export class ReviewMembershipDto {
+  @IsIn(['approve', 'reject'])
+  action!: 'approve' | 'reject';
+}
+
 export class UpdateChannelDto {
   @IsOptional()
   @IsString()

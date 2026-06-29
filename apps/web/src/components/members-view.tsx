@@ -38,6 +38,8 @@ export function MembersView({
   const myRole = community.myRole ?? null;
   const myRank = myRole ? (ROLE_RANK[myRole] ?? 0) : 0;
   const canManage = myRole === 'owner' || myRole === 'admin';
+  const pendingMembers = members.filter((m) => m.status === 'pending');
+  const activeMembers = members.filter((m) => m.status === 'active');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -95,6 +97,20 @@ export function MembersView({
     }
   }
 
+  async function reviewMember(actorId: string, action: 'approve' | 'reject') {
+    try {
+      await api.reviewMembership(community.slug, actorId, action);
+      setMembers((prev) =>
+        action === 'approve'
+          ? prev.map((m) => (m.actor.id === actorId ? { ...m, status: 'active' } : m))
+          : prev.filter((m) => m.actor.id !== actorId),
+      );
+      toast.success(action === 'approve' ? '已批准加入' : '已拒绝申请');
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
+    }
+  }
+
   const assignable = Object.keys(ROLE_RANK).filter((r) => r !== 'owner' && ROLE_RANK[r]! < myRank);
 
   return (
@@ -114,8 +130,44 @@ export function MembersView({
           <Loader2 className="h-5 w-5 animate-spin" /> 加载中…
         </div>
       ) : (
-        <div className="divide-y divide-border">
-          {members.map((m) => {
+        <div>
+          {canManage && pendingMembers.length > 0 && (
+            <section className="border-b border-border bg-amber-500/5 p-4">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                待审核 ({pendingMembers.length})
+              </h2>
+              <div className="space-y-2">
+                {pendingMembers.map((m) => {
+                  const name = m.actor.displayName ?? m.actor.username;
+                  return (
+                    <div key={m.actor.id} className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2">
+                      <button onClick={() => onOpenProfile(m.actor.username)} className="transition-opacity hover:opacity-80">
+                        <Avatar seed={m.actor.handle} name={name} src={m.actor.avatarUrl} className="h-9 w-9 text-sm" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{m.actor.handle}</p>
+                      </div>
+                      <button
+                        onClick={() => void reviewMember(m.actor.id, 'approve')}
+                        className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                      >
+                        批准
+                      </button>
+                      <button
+                        onClick={() => void reviewMember(m.actor.id, 'reject')}
+                        className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                      >
+                        拒绝
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+          <div className="divide-y divide-border">
+          {activeMembers.map((m) => {
             const name = m.actor.displayName ?? m.actor.username;
             const isOwner = m.actor.id === community.ownerActorId;
             const isSelf = m.actor.id === user?.actor.id;
@@ -195,6 +247,7 @@ export function MembersView({
               </div>
             );
           })}
+          </div>
         </div>
       )}
     </main>

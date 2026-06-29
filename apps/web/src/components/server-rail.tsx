@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Compass, Home, Plus } from 'lucide-react';
 import type { CommunityDto } from '@/lib/api';
-import type { Selection } from './app-shell';
+import type { Selection } from '@/lib/selection';
 import { Avatar } from './avatar';
 
 export function ServerRail({

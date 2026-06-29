@@ -1,12 +1,15 @@
 'use client';
 import { useRef, useState, type ReactNode } from 'react';
 import { Image as ImageIcon, Loader2, Sparkles, Video, X } from 'lucide-react';
-import { api, type MediaDto, type PostDto } from '@/lib/api';
+import { api, type CommunityDto, type MediaDto, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { canCreatePosts } from '@/lib/permissions';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
+import { MentionTextarea } from './mention-textarea';
 import { PostCard } from './post-card';
 import { FeedSkeleton } from './skeleton';
+import { LoadMoreSentinel } from './load-more-sentinel';
 
 const MAX_MEDIA = 4;
 
@@ -15,6 +18,9 @@ export function Feed({
   subtitle,
   posts,
   loading,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   notice,
   onCompose,
   onToggleReaction,
@@ -22,11 +28,15 @@ export function Feed({
   onOpenPost,
   onPostUpdated,
   onPostDeleted,
+  composeCommunity,
 }: {
   title: string;
   subtitle: string;
   posts: PostDto[];
   loading: boolean;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   notice: string | null;
   onCompose: (content: string, mediaIds: string[], visibility: string) => Promise<void>;
   onToggleReaction: (post: PostDto, emoji: string) => void;
@@ -34,8 +44,11 @@ export function Feed({
   onOpenPost?: (id: string) => void;
   onPostUpdated?: (post: PostDto) => void;
   onPostDeleted?: (id: string) => void;
+  /** When set, posting is gated by community CREATE_POSTS permission. */
+  composeCommunity?: CommunityDto | null;
 }) {
   const { user } = useAuth();
+  const mayCompose = canCreatePosts(composeCommunity ?? null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -89,6 +102,11 @@ export function Feed({
       </header>
 
       <div className="border-b border-border px-5 py-4">
+        {user && !mayCompose ? (
+          <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+            你在此社区没有发布帖子的权限。
+          </p>
+        ) : (
         <div className="flex gap-3">
           {user && (
             <Avatar
@@ -98,13 +116,14 @@ export function Feed({
             />
           )}
           <div className="min-w-0 flex-1">
-            <textarea
+            <MentionTextarea
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={setText}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               rows={focused || text || media.length ? 3 : 1}
-              placeholder="分享点什么…… 支持 Markdown"
+              placeholder="分享点什么…… 支持 Markdown，输入 @ 提及用户"
+              disabled={!mayCompose}
               className="w-full resize-none bg-transparent pt-1.5 text-[15px] leading-relaxed outline-none transition-all placeholder:text-muted-foreground"
             />
 
@@ -184,6 +203,7 @@ export function Feed({
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {notice && (
@@ -216,6 +236,11 @@ export function Feed({
                 onDeleted={onPostDeleted}
               />
             ))}
+            <LoadMoreSentinel
+              hasMore={!!hasMore}
+              loading={!!loadingMore}
+              onLoadMore={onLoadMore ?? (() => {})}
+            />
           </div>
         )}
       </div>

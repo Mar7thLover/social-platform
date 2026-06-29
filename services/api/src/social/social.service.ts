@@ -90,6 +90,52 @@ export class SocialService {
     return { following: state === 'accepted', state };
   }
 
+  async respondToFollowRequest(followeeActorId: string, followerActorId: string, accept: boolean) {
+    const [row] = await this.db
+      .select({ id: schema.follows.id, state: schema.follows.state })
+      .from(schema.follows)
+      .where(
+        and(
+          eq(schema.follows.followerId, followerActorId),
+          eq(schema.follows.followeeId, followeeActorId),
+          eq(schema.follows.state, 'pending'),
+        ),
+      )
+      .limit(1);
+    if (!row) throw new NotFoundException('follow request not found');
+
+    if (accept) {
+      await this.db.transaction(async (tx) => {
+        await tx
+          .update(schema.follows)
+          .set({ state: 'accepted' })
+          .where(eq(schema.follows.id, row.id));
+        await tx
+          .update(schema.actors)
+          .set({ followingCount: sql`${schema.actors.followingCount} + 1` })
+          .where(eq(schema.actors.id, followerActorId));
+        await tx
+          .update(schema.actors)
+          .set({ followersCount: sql`${schema.actors.followersCount} + 1` })
+          .where(eq(schema.actors.id, followeeActorId));
+        const recipientId = await accountIdForActor(tx, followeeActorId);
+        if (recipientId) {
+          await this.notifications.deleteFollowRequest(tx, recipientId, followerActorId);
+        }
+      });
+      return { following: true, state: 'accepted' as const };
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx.delete(schema.follows).where(eq(schema.follows.id, row.id));
+      const recipientId = await accountIdForActor(tx, followeeActorId);
+      if (recipientId) {
+        await this.notifications.deleteFollowRequest(tx, recipientId, followerActorId);
+      }
+    });
+    return { following: false, state: 'none' as const };
+  }
+
   async unfollow(currentActorId: string, targetActorId: string) {
     const removed = await this.db
       .delete(schema.follows)

@@ -1,32 +1,5 @@
-'use client';
-import { Loader2 } from 'lucide-react';
-import { AppShell } from '@/components/app-shell';
-import { AuthGate } from '@/components/auth-gate';
-import { useAuth } from '@/lib/auth';
-import { EmojiProvider } from '@/lib/emojis';
-import { SocketProvider } from '@/lib/socket';
-import { StickerProvider } from '@/lib/stickers';
+import { AuthenticatedApp } from '@/components/authenticated-app';
 
 export default function HomePage() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
-    );
-  }
-
-  return user ? (
-    <SocketProvider>
-      <EmojiProvider>
-        <StickerProvider>
-          <AppShell />
-        </StickerProvider>
-      </EmojiProvider>
-    </SocketProvider>
-  ) : (
-    <AuthGate />
-  );
+  return <AuthenticatedApp />;
 }

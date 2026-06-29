@@ -1,7 +1,9 @@
 'use client';
 import { Bell } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type NotificationDto } from '@/lib/api';
+import { routeToPath } from '@/lib/routes';
 import { useSocket } from '@/lib/socket';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
@@ -17,6 +19,10 @@ function describe(n: NotificationDto): string {
       return `${who} 关注了你`;
     case 'follow_request':
       return `${who} 请求关注你`;
+    case 'join_request': {
+      const community = n.data.communityName as string | undefined;
+      return community ? `${who} 申请加入 ${community}` : `${who} 申请加入社区`;
+    }
     case 'reaction':
       return `${who} 赞了你的帖子`;
     case 'reply':
@@ -41,10 +47,12 @@ function relativeTime(iso: string): string {
 }
 
 export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | 'down' }) {
+  const router = useRouter();
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationDto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [acting, setActing] = useState<string | null>(null);
   const openRef = useRef(false);
   const socket = useSocket();
 
@@ -77,7 +85,6 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
     }
   }, []);
 
-  // Initial count + a tab-refocus safety net (independent of the socket).
   useEffect(() => {
     void refreshCount();
     const onFocus = () => void refreshCount();
@@ -85,11 +92,10 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
     return () => window.removeEventListener('focus', onFocus);
   }, [refreshCount]);
 
-  // Live updates over the shared WebSocket — no polling.
   useEffect(() => {
     if (!socket) return;
     const onNotif = () => {
-      if (openRef.current) void loadList(); // panel visible → refresh & keep read
+      if (openRef.current) void loadList();
       else setUnread((u) => u + 1);
     };
     const onConnect = () => void refreshCount();
@@ -106,6 +112,59 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
     setOpen(next);
     if (next) await loadList();
   }, [open, loadList]);
+
+  const handleFollowAction = useCallback(
+    async (n: NotificationDto, accept: boolean) => {
+      if (!n.actor?.id) return;
+      setActing(n.id);
+      try {
+        if (accept) await api.acceptFollow(n.actor.id);
+        else await api.rejectFollow(n.actor.id);
+        setItems((prev) => prev.filter((x) => x.id !== n.id));
+        void refreshCount();
+        toast.success(accept ? '已接受关注请求' : '已拒绝关注请求');
+      } catch (e) {
+        toast.error(errorMessage(e, '操作失败'));
+      } finally {
+        setActing(null);
+      }
+    },
+    [refreshCount],
+  );
+
+  const handleJoinAction = useCallback(async (n: NotificationDto, accept: boolean) => {
+    const slug = n.data.communitySlug as string | undefined;
+    if (!slug || !n.actor?.id) return;
+    setActing(n.id);
+    try {
+      await api.reviewMembership(slug, n.actor.id, accept ? 'approve' : 'reject');
+      setItems((prev) => prev.filter((x) => x.id !== n.id));
+      void refreshCount();
+      toast.success(accept ? '已批准加入申请' : '已拒绝加入申请');
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
+    } finally {
+      setActing(null);
+    }
+  }, [refreshCount]);
+
+  const openNotification = useCallback(
+    (n: NotificationDto) => {
+      if (n.post?.id && ['mention', 'reply', 'reaction', 'repost'].includes(n.type)) {
+        router.push(routeToPath({ view: 'post', postId: n.post.id }));
+        setOpen(false);
+        return;
+      }
+      if (n.type === 'follow' || n.type === 'follow_request') {
+        const username = n.actor?.username;
+        if (username) {
+          router.push(routeToPath({ view: 'profile', username }));
+          setOpen(false);
+        }
+      }
+    },
+    [router],
+  );
 
   return (
     <div className="relative">
@@ -146,18 +205,50 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
                 {items.map((n) => (
                   <li
                     key={n.id}
-                    className={`flex items-start gap-2.5 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-foreground/5 ${
+                    className={`rounded-xl px-2 py-2 text-sm transition-colors hover:bg-foreground/5 ${
                       n.readAt ? '' : 'bg-primary/10'
                     }`}
                   >
-                    <Avatar seed={n.actor?.handle ?? n.id} name={actorName(n)} src={n.actor?.avatarUrl} className="mt-0.5 h-8 w-8 text-xs" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block leading-snug">{describe(n)}</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {relativeTime(n.createdAt)}
+                    <button
+                      type="button"
+                      onClick={() => openNotification(n)}
+                      className="flex w-full items-start gap-2.5 text-left"
+                    >
+                      <Avatar seed={n.actor?.handle ?? n.id} name={actorName(n)} src={n.actor?.avatarUrl} className="mt-0.5 h-8 w-8 text-xs" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block leading-snug">{describe(n)}</span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {relativeTime(n.createdAt)}
+                        </span>
                       </span>
-                    </span>
-                    {!n.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                      {!n.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                    </button>
+                    {(n.type === 'follow_request' || n.type === 'join_request') && n.actor && (
+                      <div className="mt-2 flex gap-2 pl-10">
+                        <button
+                          disabled={acting === n.id}
+                          onClick={() =>
+                            void (n.type === 'follow_request'
+                              ? handleFollowAction(n, true)
+                              : handleJoinAction(n, true))
+                          }
+                          className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                        >
+                          接受
+                        </button>
+                        <button
+                          disabled={acting === n.id}
+                          onClick={() =>
+                            void (n.type === 'follow_request'
+                              ? handleFollowAction(n, false)
+                              : handleJoinAction(n, false))
+                          }
+                          className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50"
+                        >
+                          拒绝
+                        </button>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

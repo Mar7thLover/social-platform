@@ -66,7 +66,7 @@ export function UserBar({
             >
               {theme === 'dark' ? '浅色模式' : '深色模式'}
             </MenuItem>
-            <MenuItem icon={<LogOut className="h-4 w-4" />} danger onClick={() => { logout(); setMenu(false); }}>
+            <MenuItem icon={<LogOut className="h-4 w-4" />} danger onClick={() => { void logout(); setMenu(false); }}>
               退出登录
             </MenuItem>
           </div>

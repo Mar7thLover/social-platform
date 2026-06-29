@@ -28,6 +28,7 @@ export class ProfilesService {
     const actor = await this.resolveLocalActor(username);
 
     let following = false;
+    let followPending = false;
     if (viewerActorId && viewerActorId !== actor.id) {
       const [f] = await this.db
         .select({ state: schema.follows.state })
@@ -40,11 +41,13 @@ export class ProfilesService {
         )
         .limit(1);
       following = f?.state === 'accepted';
+      followPending = f?.state === 'pending';
     }
 
     return {
       actor: serializeActor(actor),
       following,
+      followPending,
       isSelf: viewerActorId === actor.id,
     };
   }

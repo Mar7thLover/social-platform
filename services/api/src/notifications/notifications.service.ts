@@ -8,6 +8,8 @@ import { DB, type DbClient } from '../db/db.module';
 
 /** Accepts either the root client or a transaction — both expose `.insert`. */
 type Inserter = Pick<DbClient, 'insert'>;
+/** Accepts either the root client or a transaction — both expose `.delete`. */
+type Deleter = Pick<DbClient, 'delete'>;
 
 export interface CreateNotificationParams {
   /** Recipient account. */
@@ -124,6 +126,36 @@ export class NotificationsService {
         ),
       );
     return { count: row?.count ?? 0 };
+  }
+
+  /** Remove a handled follow request notification for the recipient. */
+  async deleteFollowRequest(
+    db: Deleter,
+    recipientAccountId: string,
+    followerActorId: string,
+  ): Promise<void> {
+    await db
+      .delete(schema.notifications)
+      .where(
+        and(
+          eq(schema.notifications.accountId, recipientAccountId),
+          eq(schema.notifications.type, 'follow_request'),
+          eq(schema.notifications.actorId, followerActorId),
+        ),
+      );
+  }
+
+  /** Remove handled join request notifications for a requester in a community. */
+  async deleteJoinRequest(db: Deleter, requesterActorId: string, communitySlug: string): Promise<void> {
+    await db
+      .delete(schema.notifications)
+      .where(
+        and(
+          eq(schema.notifications.type, 'join_request'),
+          eq(schema.notifications.actorId, requesterActorId),
+          sql`${schema.notifications.data}->>'communitySlug' = ${communitySlug}`,
+        ),
+      );
   }
 
   /** Mark the given ids read (scoped to this account), or all unread when ids is empty. */

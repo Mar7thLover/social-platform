@@ -1,10 +1,12 @@
 'use client';
+import Link from 'next/link';
 import { MessageSquare, MoreHorizontal, Pin, Repeat2, SmilePlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { emojiBurst } from '@/lib/burst';
 import { EmojiLabel, useEmojis } from '@/lib/emojis';
+import { routeToPath } from '@/lib/routes';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 
@@ -25,13 +27,13 @@ function timeAgo(iso: string): string {
 export function PostCard({
   post,
   onToggleReaction,
-  onOpenProfile,
   onOpenPost,
   onUpdated,
   onDeleted,
 }: {
   post: PostDto;
   onToggleReaction?: (post: PostDto, emoji: string) => void;
+  /** @deprecated navigation uses Link href; kept for call-site compatibility */
   onOpenProfile?: (username: string) => void;
   onOpenPost?: (id: string) => void;
   onUpdated?: (post: PostDto) => void;
@@ -46,7 +48,8 @@ export function PostCard({
   const reposter = post.author;
   const author = subject.author;
   const name = author.displayName ?? author.username;
-  const openAuthor = onOpenProfile ? () => onOpenProfile(author.username) : undefined;
+  const profileHref = routeToPath({ view: 'profile', username: author.username });
+  const reposterHref = routeToPath({ view: 'profile', username: reposter.username });
   const openPost = onOpenPost ? () => onOpenPost(subject.id) : undefined;
   const isOwn = !isRepost && user?.actor.id === author.id;
   const context = subject.community
@@ -65,26 +68,23 @@ export function PostCard({
   return (
     <article className="group px-4 py-4 transition-colors hover:bg-foreground/[0.02]">
       {isRepost && (
-        <button
-          onClick={onOpenProfile ? () => onOpenProfile(reposter.username) : undefined}
+        <Link
+          href={reposterHref}
           className="mb-1.5 ml-9 flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <Repeat2 className="h-3.5 w-3.5" />
           {(reposter.displayName ?? reposter.username) + ' 转发了'}
-        </button>
+        </Link>
       )}
       <div className="flex gap-3">
-        <button onClick={openAuthor} className={onOpenProfile ? 'transition-opacity hover:opacity-80' : 'cursor-default'}>
+        <Link href={profileHref} className="transition-opacity hover:opacity-80">
           <Avatar seed={author.handle} name={name} src={author.avatarUrl} className="h-11 w-11 text-base" />
-        </button>
+        </Link>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-            <button
-              onClick={openAuthor}
-              className={`font-semibold text-foreground ${onOpenProfile ? 'hover:underline' : 'cursor-default'}`}
-            >
+            <Link href={profileHref} className="font-semibold text-foreground hover:underline">
               {name}
-            </button>
+            </Link>
             <span className="truncate text-muted-foreground">{author.handle}</span>
             <span className="text-muted-foreground">·</span>
             <span className="text-muted-foreground">{timeAgo(subject.createdAt)}</span>
