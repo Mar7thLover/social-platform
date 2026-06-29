@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Check, ImagePlus, Loader2, Moon, Palette, Smile, Sticker, Sun } from 'lucide-react';
+import { Check, ImagePlus, Loader2, Lock, Moon, Palette, Smile, Sticker, Sun } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useEmojis } from '@/lib/emojis';
@@ -26,6 +26,7 @@ export function SettingsView() {
   const [summary, setSummary] = useState(user?.actor.summary ?? '');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.actor.avatarUrl ?? null);
   const [headerUrl, setHeaderUrl] = useState<string | null>(user?.actor.headerUrl ?? null);
+  const [lockedAccount, setLockedAccount] = useState(user?.actor.manuallyApprovesFollowers ?? false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<'avatar' | 'header' | null>(null);
   const [saved, setSaved] = useState(false);
@@ -59,6 +60,7 @@ export function SettingsView() {
         summary,
         avatarUrl: avatarUrl ?? undefined,
         headerUrl: headerUrl ?? undefined,
+        manuallyApprovesFollowers: lockedAccount,
       });
       await refreshUser();
       setSaved(true);
@@ -187,6 +189,27 @@ export function SettingsView() {
             )}
           </div>
         </div>
+
+        <section className="mt-8 border-t border-border pt-6">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+            <Lock className="h-4 w-4 text-primary" /> 隐私
+          </h2>
+          <p className="mb-4 text-xs text-muted-foreground">控制谁可以关注你。</p>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background/60 p-4">
+            <input
+              type="checkbox"
+              checked={lockedAccount}
+              onChange={(e) => setLockedAccount(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-medium">保护我的账号</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                开启后，新关注需要你的批准才会生效。
+              </span>
+            </span>
+          </label>
+        </section>
 
         {/* Appearance: theme + accent */}
         <section className="mt-8 border-t border-border pt-6">

@@ -11,6 +11,7 @@ import { DOMAIN_EVENTS, type DomainEvent } from '@social/types';
 import { v7 as uuidv7 } from 'uuid';
 import { BUS, type Publisher } from '../bus/bus.module';
 import { accountIdForActor } from '../common/accounts';
+import { hydrateBookmarks } from '../common/bookmarks';
 import { recordActivity } from '../common/activity-log';
 import { parseMentions } from '../common/mentions';
 import { renderMarkdown } from '../common/markdown';
@@ -493,6 +494,27 @@ export class ContentService {
     return this.serialize(postId, currentActorId);
   }
 
+  async bookmark(accountId: string, actorId: string, postId: string) {
+    const [post] = await this.db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .where(and(eq(schema.posts.id, postId), isNull(schema.posts.deletedAt)))
+      .limit(1);
+    if (!post) throw new NotFoundException('post not found');
+    await this.db
+      .insert(schema.bookmarks)
+      .values({ id: uuidv7(), accountId, postId })
+      .onConflictDoNothing();
+    return this.serialize(postId, actorId, accountId);
+  }
+
+  async unbookmark(accountId: string, actorId: string, postId: string) {
+    await this.db
+      .delete(schema.bookmarks)
+      .where(and(eq(schema.bookmarks.accountId, accountId), eq(schema.bookmarks.postId, postId)));
+    return this.serialize(postId, actorId, accountId);
+  }
+
   // --- helpers ---
 
   /** Fresh per-emoji reaction summary for a single post, from the viewer's perspective. */
@@ -505,7 +527,7 @@ export class ContentService {
     };
   }
 
-  private async serialize(id: string, viewerActorId?: string) {
+  private async serialize(id: string, viewerActorId?: string, viewerAccountId?: string) {
     const [row] = await this.db
       .select({ post: schema.posts, author: schema.actors })
       .from(schema.posts)
@@ -540,6 +562,7 @@ export class ContentService {
       media: media.get(id),
     });
     await hydrateReposts(this.db, this.media, [serialized], viewerActorId);
+    await hydrateBookmarks(this.db, [serialized], viewerAccountId);
     return serialized;
   }
 

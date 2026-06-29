@@ -138,6 +138,7 @@ export interface ActorDto {
   followersCount: number;
   followingCount: number;
   postsCount: number;
+  manuallyApprovesFollowers?: boolean;
   createdAt?: string;
 }
 export interface ProfileDto {
@@ -240,6 +241,7 @@ export interface PostDto {
   reposted: boolean;
   repostOfId: string | null;
   repostOf: PostDto | null;
+  bookmarked: boolean;
   author: ActorDto;
   community: { id: string; slug: string; name: string } | null;
   channel: ChannelDto | null;
@@ -436,6 +438,8 @@ export const api = {
   unpinPost: (id: string) => req<PostDto>(API, `/posts/${id}/pin`, { method: 'DELETE' }),
   repost: (id: string) => req<PostDto>(API, `/posts/${id}/repost`, { method: 'POST' }),
   unrepost: (id: string) => req<PostDto>(API, `/posts/${id}/repost`, { method: 'DELETE' }),
+  bookmark: (id: string) => req<PostDto>(API, `/posts/${id}/bookmark`, { method: 'POST' }),
+  unbookmark: (id: string) => req<PostDto>(API, `/posts/${id}/bookmark`, { method: 'DELETE' }),
 
   search: (q: string) => req<SearchResults>(API, `/search?q=${encodeURIComponent(q)}`),
 
@@ -480,6 +484,11 @@ export const api = {
 
   homeTimeline: (before?: string) =>
     req<TimelinePage>(API, `/timeline/home${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  bookmarksTimeline: (before?: string) =>
+    req<TimelinePage>(
+      API,
+      `/timeline/bookmarks${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+    ),
   publicTimeline: (before?: string) =>
     req<TimelinePage>(API, `/timeline/public${before ? `?before=${encodeURIComponent(before)}` : ''}`),
   communityTimeline: (slug: string, before?: string) =>
@@ -510,6 +519,7 @@ export const api = {
     summary?: string;
     avatarUrl?: string;
     headerUrl?: string;
+    manuallyApprovesFollowers?: boolean;
   }) => req<ActorDto>(API, '/users/me', { method: 'PATCH', body: JSON.stringify(b) }),
   userPosts: (username: string, opts?: { before?: string; filter?: string }) => {
     const p = new URLSearchParams();

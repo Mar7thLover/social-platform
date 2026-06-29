@@ -27,6 +27,7 @@ export function serializeActor(a: Actor) {
     avatarUrl: a.avatarUrl,
     headerUrl: a.headerUrl,
     isBot: a.isBot,
+    manuallyApprovesFollowers: a.manuallyApprovesFollowers,
     followersCount: a.followersCount,
     followingCount: a.followingCount,
     postsCount: a.postsCount,
@@ -116,6 +117,7 @@ export function serializePost(
     reactions?: ReactionGroup[];
     reposted?: boolean;
     repostOf?: unknown;
+    bookmarked?: boolean;
   },
 ) {
   return {
@@ -138,6 +140,7 @@ export function serializePost(
     repostOfId: p.repostOfId,
     reposted: extra?.reposted ?? false,
     repostOf: extra?.repostOf ?? null,
+    bookmarked: extra?.bookmarked ?? false,
     createdAt: p.createdAt,
     editedAt: p.editedAt,
     pinnedAt: p.pinnedAt,

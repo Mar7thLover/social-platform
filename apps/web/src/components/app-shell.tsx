@@ -104,7 +104,7 @@ export function AppShell() {
   }, []);
 
   const loadFeed = useCallback(async (sel: AppSelection, before?: string) => {
-    if (sel.kind !== 'home' && sel.kind !== 'community' && sel.kind !== 'explore') return;
+    if (sel.kind !== 'home' && sel.kind !== 'community' && sel.kind !== 'explore' && sel.kind !== 'bookmarks') return;
     const isMore = !!before;
     if (isMore) setLoadingMore(true);
     else setLoading(true);
@@ -114,9 +114,11 @@ export function AppShell() {
           ? await api.homeTimeline(before)
           : sel.kind === 'explore'
             ? await api.publicTimeline(before)
-            : sel.kind === 'community' && sel.channel && sel.channel.type !== 'chat'
-              ? await api.channelTimeline(sel.channel.id, before)
-              : await api.communityTimeline(sel.community.slug, before);
+            : sel.kind === 'bookmarks'
+              ? await api.bookmarksTimeline(before)
+              : sel.kind === 'community' && sel.channel && sel.channel.type !== 'chat'
+                ? await api.channelTimeline(sel.channel.id, before)
+                : await api.communityTimeline(sel.community.slug, before);
       setPosts((prev) => (isMore ? [...prev, ...page.items] : page.items));
       setNextCursor(page.nextCursor);
       if (!isMore) setNotice(null);
@@ -166,6 +168,7 @@ export function AppShell() {
 
   const selectHome = useCallback(() => navigate({ view: 'home' }), [navigate]);
   const selectExplore = useCallback(() => navigate({ view: 'explore' }), [navigate]);
+  const selectBookmarks = useCallback(() => navigate({ view: 'bookmarks' }), [navigate]);
   const selectProfile = useCallback(
     (username: string) => navigate({ view: 'profile', username }),
     [navigate],
@@ -328,6 +331,19 @@ export function AppShell() {
     }
   }, []);
 
+  const applyPostUpdate = useCallback(
+    (p: PostDto) => {
+      const bookmarked = (p.repostOf ?? p).bookmarked;
+      setPosts((prev) => {
+        if (selection.kind === 'bookmarks' && !bookmarked) {
+          return prev.filter((x) => x.id !== p.id);
+        }
+        return prev.map((x) => (x.id === p.id ? p : x));
+      });
+    },
+    [selection.kind],
+  );
+
   const communityCtx =
     selection.kind === 'community' ||
     selection.kind === 'members' ||
@@ -343,7 +359,9 @@ export function AppShell() {
         : selection.community.name
       : selection.kind === 'explore'
         ? '探索'
-        : '主页时间线';
+        : selection.kind === 'bookmarks'
+          ? '收藏'
+          : '主页时间线';
   const subtitle =
     selection.kind === 'community'
       ? selection.channel && selection.channel.type !== 'chat'
@@ -351,7 +369,9 @@ export function AppShell() {
         : (selection.community.description ?? `${selection.community.memberCount} 名成员`)
       : selection.kind === 'explore'
         ? '全域公开帖子'
-        : '关注 · 已加入社区';
+        : selection.kind === 'bookmarks'
+          ? '你收藏的帖子'
+          : '关注 · 已加入社区';
 
   const main = routeLoading ? (
     <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
@@ -406,7 +426,7 @@ export function AppShell() {
       onToggleReaction={toggleReaction}
       onOpenProfile={selectProfile}
       onOpenPost={selectPost}
-      onPostUpdated={(p) => setPosts((prev) => prev.map((x) => (x.id === p.id ? p : x)))}
+      onPostUpdated={applyPostUpdate}
       onPostDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
     />
   ) : (
@@ -424,7 +444,7 @@ export function AppShell() {
       onToggleReaction={toggleReaction}
       onOpenProfile={selectProfile}
       onOpenPost={selectPost}
-      onPostUpdated={(p) => setPosts((prev) => prev.map((x) => (x.id === p.id ? p : x)))}
+      onPostUpdated={applyPostUpdate}
       onPostDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
     />
   );
@@ -436,6 +456,7 @@ export function AppShell() {
         selection={selection}
         onHome={selectHome}
         onExplore={selectExplore}
+        onBookmarks={selectBookmarks}
         onSelect={(c) => selectCommunity(c.slug)}
         onCreate={() => void createCommunity()}
       />

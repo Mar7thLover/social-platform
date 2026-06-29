@@ -9,8 +9,11 @@ import { and, desc, eq, isNull, lt, schema } from '@social/db';
 import { DOMAIN_EVENTS, type DomainEvent } from '@social/types';
 import { v7 as uuidv7 } from 'uuid';
 import { BUS, type Publisher } from '../bus/bus.module';
+import { accountIdForActor } from '../common/accounts';
+import { parseMentions } from '../common/mentions';
 import { serializeChatMessage } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
+import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import type { SendMessageDto } from './dto';
 
@@ -25,6 +28,7 @@ export class ChatService {
     @Inject(DB) private readonly db: DbClient,
     @Inject(BUS) private readonly bus: Publisher,
     private readonly permissions: PermissionsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async send(actorId: string, channelId: string, dto: SendMessageDto) {
@@ -32,10 +36,52 @@ export class ChatService {
     await this.assertMember(channel.communityId, actorId);
     await this.permissions.assert(channel.communityId, actorId, 'SEND_MESSAGES');
 
+    const [community] = await this.db
+      .select({ slug: schema.communities.slug, name: schema.communities.name })
+      .from(schema.communities)
+      .where(eq(schema.communities.id, channel.communityId))
+      .limit(1);
+
     const id = uuidv7();
     const createdAt = new Date();
     const content = dto.content.trim();
-    await this.db.insert(schema.chatMessages).values({ id, channelId, actorId, content, createdAt });
+    const pendingNotifs: CreatedNotification[] = [];
+    const mentionedUsernames = parseMentions(content);
+
+    await this.db.transaction(async (tx) => {
+      await tx.insert(schema.chatMessages).values({ id, channelId, actorId, content, createdAt });
+
+      for (const username of mentionedUsernames) {
+        const [mentioned] = await tx
+          .select({ id: schema.actors.id })
+          .from(schema.actors)
+          .where(
+            and(
+              eq(schema.actors.username, username),
+              eq(schema.actors.isLocal, true),
+              eq(schema.actors.type, 'person'),
+            ),
+          )
+          .limit(1);
+        if (!mentioned || mentioned.id === actorId) continue;
+        const recipientId = await accountIdForActor(tx, mentioned.id);
+        if (!recipientId) continue;
+        pendingNotifs.push(
+          await this.notifications.create(tx, {
+            accountId: recipientId,
+            type: 'mention',
+            actorId,
+            data: {
+              source: 'chat',
+              channelId,
+              messageId: id,
+              communitySlug: community?.slug,
+              communityName: community?.name,
+            },
+          }),
+        );
+      }
+    });
 
     const [author] = await this.db
       .select()
@@ -47,6 +93,7 @@ export class ChatService {
       author!,
     );
 
+    for (const n of pendingNotifs) await this.notifications.emitCreated(n);
     await this.publish(channel.communityId, channelId, message);
     return message;
   }

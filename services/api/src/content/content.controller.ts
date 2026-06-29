@@ -71,6 +71,18 @@ export class ContentController {
     return this.content.unrepost(this.actorId(user), id);
   }
 
+  @Post(':id/bookmark')
+  @UseGuards(JwtAuthGuard)
+  bookmark(@CurrentUser() user: JwtPayload | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    return this.content.bookmark(this.accountId(user), this.actorId(user), id);
+  }
+
+  @Delete(':id/bookmark')
+  @UseGuards(JwtAuthGuard)
+  unbookmark(@CurrentUser() user: JwtPayload | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    return this.content.unbookmark(this.accountId(user), this.actorId(user), id);
+  }
+
   @Post(':id/reactions')
   @UseGuards(JwtAuthGuard)
   react(
@@ -94,5 +106,10 @@ export class ContentController {
   private actorId(user: JwtPayload | undefined): string {
     if (!user) throw new UnauthorizedException();
     return user.actorId;
+  }
+
+  private accountId(user: JwtPayload | undefined): string {
+    if (!user) throw new UnauthorizedException();
+    return user.sub;
   }
 }

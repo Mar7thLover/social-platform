@@ -8,6 +8,8 @@ export async function resolveRoute(route: AppRoute): Promise<Selection> {
       return { kind: 'home' };
     case 'explore':
       return { kind: 'explore' };
+    case 'bookmarks':
+      return { kind: 'bookmarks' };
     case 'settings':
       return { kind: 'settings' };
     case 'dm':

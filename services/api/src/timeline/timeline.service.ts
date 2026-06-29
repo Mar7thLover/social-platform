@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, inArray, isNotNull, isNull, lt, or, schema, sql, type SQL } from '@social/db';
 import { reactionGroupsForPosts } from '../common/reactions';
+import { hydrateBookmarks } from '../common/bookmarks';
 import { hydrateReposts } from '../common/reposts';
 import { serializePost } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
@@ -21,7 +22,7 @@ export class TimelineService {
     private readonly media: MediaService,
   ) {}
 
-  async home(viewerActorId: string, opts: PageOpts) {
+  async home(viewerActorId: string, opts: PageOpts, viewerAccountId?: string) {
     const followees = await this.db
       .select({ id: schema.follows.followeeId })
       .from(schema.follows)
@@ -57,10 +58,64 @@ export class TimelineService {
       ],
       viewerActorId,
       opts,
+      viewerAccountId,
     );
   }
 
-  async publicTimeline(viewerActorId: string | undefined, opts: PageOpts) {
+  async bookmarks(viewerAccountId: string, viewerActorId: string, opts: PageOpts) {
+    const limit = this.clampLimit(opts.limit);
+    const conditions = [
+      eq(schema.bookmarks.accountId, viewerAccountId),
+      isNull(schema.posts.deletedAt),
+    ];
+    if (opts.before) {
+      const cursor = new Date(opts.before);
+      if (!Number.isNaN(cursor.getTime())) {
+        conditions.push(lt(schema.bookmarks.createdAt, cursor));
+      }
+    }
+
+    const rows = await this.db
+      .select({
+        bookmark: schema.bookmarks,
+        post: schema.posts,
+        author: schema.actors,
+        community: schema.communities,
+        channel: schema.channels,
+      })
+      .from(schema.bookmarks)
+      .innerJoin(schema.posts, eq(schema.posts.id, schema.bookmarks.postId))
+      .innerJoin(schema.actors, eq(schema.actors.id, schema.posts.actorId))
+      .leftJoin(schema.communities, eq(schema.communities.id, schema.posts.communityId))
+      .leftJoin(schema.channels, eq(schema.channels.id, schema.posts.channelId))
+      .where(and(...conditions))
+      .orderBy(desc(schema.bookmarks.createdAt))
+      .limit(limit);
+
+    const postIds = rows.map((r) => r.post.id);
+    const reactions = await reactionGroupsForPosts(this.db, postIds, viewerActorId);
+    const media = await this.media.forPosts(postIds);
+    const items = rows.map((r) =>
+      serializePost(r.post, r.author, {
+        community: r.community,
+        channel: r.channel,
+        reactions: reactions.get(r.post.id),
+        media: media.get(r.post.id),
+        bookmarked: true,
+      }),
+    );
+    await hydrateReposts(this.db, this.media, items, viewerActorId);
+    const last = rows.at(-1);
+    const nextCursor =
+      items.length === limit && last ? last.bookmark.createdAt.toISOString() : null;
+    return { items, nextCursor };
+  }
+
+  async publicTimeline(
+    viewerActorId: string | undefined,
+    opts: PageOpts,
+    viewerAccountId?: string,
+  ) {
     return this.runList(
       [
         isNull(schema.posts.deletedAt),
@@ -70,10 +125,16 @@ export class TimelineService {
       ],
       viewerActorId,
       opts,
+      viewerAccountId,
     );
   }
 
-  async community(slug: string, viewerActorId: string | undefined, opts: PageOpts) {
+  async community(
+    slug: string,
+    viewerActorId: string | undefined,
+    opts: PageOpts,
+    viewerAccountId?: string,
+  ) {
     const [community] = await this.db
       .select({ id: schema.communities.id })
       .from(schema.communities)
@@ -90,6 +151,7 @@ export class TimelineService {
       ],
       viewerActorId,
       opts,
+      viewerAccountId,
     );
   }
 
@@ -98,6 +160,7 @@ export class TimelineService {
     viewerActorId: string | undefined,
     opts: PageOpts,
     filters: { mediaOnly?: boolean; pinnedOnly?: boolean } = {},
+    viewerAccountId?: string,
   ) {
     const conditions: SQL[] = [
       isNull(schema.posts.deletedAt),
@@ -116,10 +179,15 @@ export class TimelineService {
         sql`EXISTS (SELECT 1 FROM media_attachments ma WHERE ma.post_id = ${schema.posts.id})`,
       );
     }
-    return this.runList(conditions, viewerActorId, opts);
+    return this.runList(conditions, viewerActorId, opts, viewerAccountId);
   }
 
-  async channel(channelId: string, viewerActorId: string | undefined, opts: PageOpts) {
+  async channel(
+    channelId: string,
+    viewerActorId: string | undefined,
+    opts: PageOpts,
+    viewerAccountId?: string,
+  ) {
     return this.runList(
       [
         isNull(schema.posts.deletedAt),
@@ -128,6 +196,7 @@ export class TimelineService {
       ],
       viewerActorId,
       opts,
+      viewerAccountId,
     );
   }
 
@@ -139,7 +208,12 @@ export class TimelineService {
     return Math.min(Math.max(Math.trunc(n), 1), 50);
   }
 
-  private async runList(conditions: SQL[], viewerActorId: string | undefined, opts: PageOpts) {
+  private async runList(
+    conditions: SQL[],
+    viewerActorId: string | undefined,
+    opts: PageOpts,
+    viewerAccountId?: string,
+  ) {
     const limit = this.clampLimit(opts.limit);
     const all = [...conditions];
     if (opts.before) {
@@ -174,6 +248,7 @@ export class TimelineService {
       }),
     );
     await hydrateReposts(this.db, this.media, items, viewerActorId);
+    await hydrateBookmarks(this.db, items, viewerAccountId);
     const last = rows.at(-1);
     const nextCursor = items.length === limit && last ? last.post.createdAt : null;
     return { items, nextCursor };

@@ -19,7 +19,18 @@ export class TimelineController {
     @Query('before') before?: string,
   ) {
     if (!user) throw new UnauthorizedException();
-    return this.timeline.home(user.actorId, { limit, before });
+    return this.timeline.home(user.actorId, { limit, before }, user.sub);
+  }
+
+  @Get('bookmarks')
+  @UseGuards(JwtAuthGuard)
+  bookmarks(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Query('limit') limit?: string,
+    @Query('before') before?: string,
+  ) {
+    if (!user) throw new UnauthorizedException();
+    return this.timeline.bookmarks(user.sub, user.actorId, { limit, before });
   }
 
   @Get('public')
@@ -29,7 +40,7 @@ export class TimelineController {
     @Query('limit') limit?: string,
     @Query('before') before?: string,
   ) {
-    return this.timeline.publicTimeline(user?.actorId, { limit, before });
+    return this.timeline.publicTimeline(user?.actorId, { limit, before }, user?.sub);
   }
 
   @Get('community/:slug')
@@ -40,7 +51,7 @@ export class TimelineController {
     @Query('limit') limit?: string,
     @Query('before') before?: string,
   ) {
-    return this.timeline.community(slug, user?.actorId, { limit, before });
+    return this.timeline.community(slug, user?.actorId, { limit, before }, user?.sub);
   }
 
   @Get('channel/:channelId')
@@ -51,6 +62,6 @@ export class TimelineController {
     @Query('limit') limit?: string,
     @Query('before') before?: string,
   ) {
-    return this.timeline.channel(channelId, user?.actorId, { limit, before });
+    return this.timeline.channel(channelId, user?.actorId, { limit, before }, user?.sub);
   }
 }

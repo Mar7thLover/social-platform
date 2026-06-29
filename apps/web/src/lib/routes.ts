@@ -2,6 +2,7 @@
 export type AppRoute =
   | { view: 'home' }
   | { view: 'explore' }
+  | { view: 'bookmarks' }
   | { view: 'settings' }
   | { view: 'dm'; threadId?: string }
   | { view: 'profile'; username: string }
@@ -18,6 +19,8 @@ export function parsePathname(pathname: string): AppRoute {
   switch (parts[0]) {
     case 'explore':
       return { view: 'explore' };
+    case 'bookmarks':
+      return { view: 'bookmarks' };
     case 'settings':
       return { view: 'settings' };
     case 'dm':
@@ -47,6 +50,8 @@ export function routeToPath(route: AppRoute): string {
       return '/';
     case 'explore':
       return '/explore';
+    case 'bookmarks':
+      return '/bookmarks';
     case 'settings':
       return '/settings';
     case 'dm':
@@ -73,6 +78,8 @@ export function routeTitle(route: AppRoute, extra?: string): string {
       return '主页';
     case 'explore':
       return '探索';
+    case 'bookmarks':
+      return '收藏';
     case 'settings':
       return '设置';
     case 'dm':

@@ -28,7 +28,9 @@ function describe(n: NotificationDto): string {
     case 'reply':
       return `${who} 回复了你`;
     case 'mention':
-      return `${who} 提到了你`;
+      return n.data.source === 'chat'
+        ? `${who} 在聊天中提到了你`
+        : `${who} 提到了你`;
     case 'repost':
       return `${who} 转发了你的帖子`;
     default:
@@ -150,6 +152,15 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
 
   const openNotification = useCallback(
     (n: NotificationDto) => {
+      if (n.type === 'mention' && n.data.source === 'chat') {
+        const slug = n.data.communitySlug as string | undefined;
+        const channelId = n.data.channelId as string | undefined;
+        if (slug && channelId) {
+          router.push(routeToPath({ view: 'community', slug, channelId }));
+          setOpen(false);
+        }
+        return;
+      }
       if (n.post?.id && ['mention', 'reply', 'reaction', 'repost'].includes(n.type)) {
         router.push(routeToPath({ view: 'post', postId: n.post.id }));
         setOpen(false);

@@ -57,12 +57,13 @@ export class ProfilesService {
     viewerActorId: string | undefined,
     opts: PageOpts,
     filter?: string,
+    viewerAccountId?: string,
   ) {
     const actor = await this.resolveLocalActor(username);
     return this.timeline.userTimeline(actor.id, viewerActorId, opts, {
       mediaOnly: filter === 'media',
       pinnedOnly: filter === 'pinned',
-    });
+    }, viewerAccountId);
   }
 
   /** Daily post counts over the last `days` days — feeds the activity heatmap. */
@@ -93,6 +94,9 @@ export class ProfilesService {
     if (dto.summary !== undefined) set.summary = dto.summary;
     if (dto.avatarUrl !== undefined) set.avatarUrl = dto.avatarUrl;
     if (dto.headerUrl !== undefined) set.headerUrl = dto.headerUrl;
+    if (dto.manuallyApprovesFollowers !== undefined) {
+      set.manuallyApprovesFollowers = dto.manuallyApprovesFollowers;
+    }
 
     if (Object.keys(set).length > 0) {
       const [updated] = await this.db
