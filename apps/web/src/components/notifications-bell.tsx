@@ -121,6 +121,7 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
         if (accept) await api.acceptFollow(n.actor.id);
         else await api.rejectFollow(n.actor.id);
         setItems((prev) => prev.filter((x) => x.id !== n.id));
+        void refreshCount();
         toast.success(accept ? '已接受关注请求' : '已拒绝关注请求');
       } catch (e) {
         toast.error(errorMessage(e, '操作失败'));
@@ -128,7 +129,7 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
         setActing(null);
       }
     },
-    [],
+    [refreshCount],
   );
 
   const handleJoinAction = useCallback(async (n: NotificationDto, accept: boolean) => {
@@ -138,13 +139,14 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
     try {
       await api.reviewMembership(slug, n.actor.id, accept ? 'approve' : 'reject');
       setItems((prev) => prev.filter((x) => x.id !== n.id));
+      void refreshCount();
       toast.success(accept ? '已批准加入申请' : '已拒绝加入申请');
     } catch (e) {
       toast.error(errorMessage(e, '操作失败'));
     } finally {
       setActing(null);
     }
-  }, []);
+  }, [refreshCount]);
 
   const openNotification = useCallback(
     (n: NotificationDto) => {

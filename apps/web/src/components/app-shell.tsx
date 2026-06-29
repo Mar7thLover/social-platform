@@ -1,6 +1,6 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type ChannelDto, type CommunityDto, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { resolveRoute } from '@/lib/resolve-route';
@@ -37,6 +37,8 @@ export function AppShell() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const postReturnRef = useRef<AppRoute>({ view: 'home' });
+  const prevPathnameRef = useRef(pathname);
 
   const showChat = selection.kind === 'community' && selection.channel?.type === 'chat';
 
@@ -47,6 +49,16 @@ export function AppShell() {
     },
     [router, pathname],
   );
+
+  // Remember where the user came from when opening a post (for back navigation).
+  useEffect(() => {
+    const route = parsePathname(pathname);
+    const prevRoute = parsePathname(prevPathnameRef.current);
+    if (route.view === 'post' && prevRoute.view !== 'post' && prevPathnameRef.current !== pathname) {
+      postReturnRef.current = prevRoute;
+    }
+    prevPathnameRef.current = pathname;
+  }, [pathname]);
 
   // URL → selection (back/forward, deep links, direct navigation)
   useEffect(() => {
@@ -167,7 +179,14 @@ export function AppShell() {
     (postId: string) => navigate({ view: 'post', postId }),
     [navigate],
   );
-  const backFromPost = useCallback(() => router.back(), [router]);
+  const backFromPost = useCallback(() => {
+    const target = postReturnRef.current;
+    if (target.view === 'post') {
+      router.push('/');
+      return;
+    }
+    router.push(routeToPath(target));
+  }, [router]);
   const selectMembers = useCallback(
     (community: CommunityDto) => navigate({ view: 'members', slug: community.slug }),
     [navigate],

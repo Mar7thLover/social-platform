@@ -24,8 +24,12 @@ export async function resolveRoute(route: AppRoute): Promise<Selection> {
       return { kind: 'serverSettings', community: await fetchCommunity(route.slug) };
     case 'community': {
       const community = await fetchCommunity(route.slug);
-      const channel = route.channelId ? findChannel(community, route.channelId) : undefined;
-      return { kind: 'community', community, channel };
+      if (route.channelId) {
+        const channel = findChannel(community, route.channelId);
+        if (!channel) throw new Error('channel not found');
+        return { kind: 'community', community, channel };
+      }
+      return { kind: 'community', community, channel: undefined };
     }
   }
 }

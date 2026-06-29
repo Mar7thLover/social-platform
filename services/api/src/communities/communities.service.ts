@@ -359,11 +359,15 @@ export class CommunitiesService {
           .update(schema.communities)
           .set({ memberCount: sql`${schema.communities.memberCount} + 1` })
           .where(eq(schema.communities.id, community.id));
+        await this.notifications.deleteJoinRequest(tx, targetActorId, slug);
       });
       return { status: 'active' as const };
     }
 
-    await this.db.delete(schema.memberships).where(eq(schema.memberships.id, membership.id));
+    await this.db.transaction(async (tx) => {
+      await tx.delete(schema.memberships).where(eq(schema.memberships.id, membership.id));
+      await this.notifications.deleteJoinRequest(tx, targetActorId, slug);
+    });
     return { status: 'rejected' as const };
   }
 

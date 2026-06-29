@@ -118,11 +118,21 @@ export class SocialService {
           .update(schema.actors)
           .set({ followersCount: sql`${schema.actors.followersCount} + 1` })
           .where(eq(schema.actors.id, followeeActorId));
+        const recipientId = await accountIdForActor(tx, followeeActorId);
+        if (recipientId) {
+          await this.notifications.deleteFollowRequest(tx, recipientId, followerActorId);
+        }
       });
       return { following: true, state: 'accepted' as const };
     }
 
-    await this.db.delete(schema.follows).where(eq(schema.follows.id, row.id));
+    await this.db.transaction(async (tx) => {
+      await tx.delete(schema.follows).where(eq(schema.follows.id, row.id));
+      const recipientId = await accountIdForActor(tx, followeeActorId);
+      if (recipientId) {
+        await this.notifications.deleteFollowRequest(tx, recipientId, followerActorId);
+      }
+    });
     return { following: false, state: 'none' as const };
   }
 
