@@ -49,7 +49,6 @@
 
 ```
 apps/web            # Next.js 前端（PC 优先三栏布局，已接真实 API）
-services/gateway    # API Gateway / BFF（NestJS，骨架）
 services/identity   # 账号/认证/社交图（NestJS，含 RSA 密钥对）
 services/api        # 模块化单体：communities / content / social / timeline / notifications（NestJS）
 services/realtime   # Realtime Gateway（NestJS + socket.io）：JWT 鉴权、按账号房间推送，订阅事件总线
@@ -94,7 +93,6 @@ pnpm dev
 - Identity API：http://localhost:4001/api/health
 - 业务 API（communities/content/timeline/notifications）：http://localhost:4002/api/health
 - Realtime（WebSocket / socket.io）：http://localhost:4003/api/health
-- Gateway API：http://localhost:4000/api/health
 - MinIO 控制台：http://localhost:9001 ，Meilisearch：http://localhost:7700
 
 ## 常用脚本

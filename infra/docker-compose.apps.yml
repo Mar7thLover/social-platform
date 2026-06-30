@@ -11,8 +11,8 @@
 # README (it's meant to deploy to Vercel; self-hosting it is possible but not
 # covered by this compose file).
 #
-# `gateway` also isn't included by default: it's currently an unused BFF
-# skeleton (see services/gateway/Dockerfile if you want to run it anyway).
+# There is no API gateway/BFF service — the web app talks directly to
+# identity/api/realtime. See ADR 0004 (docs/adr/0004-defer-api-gateway.md).
 name: social-platform
 
 x-app-env: &app-env
