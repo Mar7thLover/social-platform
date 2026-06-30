@@ -5,9 +5,34 @@ import sanitizeHtml from 'sanitize-html';
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographer: true });
 
 const ALLOWED_TAGS = [
-  'p', 'br', 'hr', 'blockquote', 'pre', 'code', 'span', 'em', 'strong', 'del', 's',
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'a', 'img', 'table', 'thead',
-  'tbody', 'tr', 'th', 'td',
+  'p',
+  'br',
+  'hr',
+  'blockquote',
+  'pre',
+  'code',
+  'span',
+  'em',
+  'strong',
+  'del',
+  's',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'li',
+  'a',
+  'img',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
 ];
 
 /**
@@ -33,6 +58,9 @@ export function renderMarkdown(source: string): string {
 
 /** Best-effort plain-text excerpt (for search/previews/notifications). */
 export function toPlainText(source: string, max = 280): string {
-  const text = (source ?? '').replace(/[#*_`>~\-[\]()!]/g, '').replace(/\s+/g, ' ').trim();
+  const text = (source ?? '')
+    .replace(/[#*_`>~\-[\]()!]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }

@@ -39,9 +39,7 @@ export class CheckInService {
     const recent = await this.db
       .select({ day: schema.checkIns.day })
       .from(schema.checkIns)
-      .where(
-        and(eq(schema.checkIns.actorId, actorId), gte(schema.checkIns.day, dayStr(-60))),
-      )
+      .where(and(eq(schema.checkIns.actorId, actorId), gte(schema.checkIns.day, dayStr(-60))))
       .orderBy(desc(schema.checkIns.day));
     const days = recent.map((r) => r.day);
 

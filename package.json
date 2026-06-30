@@ -13,15 +13,16 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,md,json,yaml,yml}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,md,json,yaml,yml}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,md,json,yaml,yml}\" \"!infra/data/**\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,md,json,yaml,yml}\" \"!infra/data/**\"",
     "db:generate": "pnpm --filter @social/db generate",
     "db:migrate": "pnpm --filter @social/db migrate",
     "db:push": "pnpm --filter @social/db push",
     "db:studio": "pnpm --filter @social/db studio",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
-    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f"
+    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
+    "smoke:ci": "node scripts/smoke-ci.mjs"
   },
   "devDependencies": {
     "embedded-postgres": "18.4.0-beta.17",

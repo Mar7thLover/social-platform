@@ -140,9 +140,20 @@ export function MembersView({
                 {pendingMembers.map((m) => {
                   const name = m.actor.displayName ?? m.actor.username;
                   return (
-                    <div key={m.actor.id} className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2">
-                      <button onClick={() => onOpenProfile(m.actor.username)} className="transition-opacity hover:opacity-80">
-                        <Avatar seed={m.actor.handle} name={name} src={m.actor.avatarUrl} className="h-9 w-9 text-sm" />
+                    <div
+                      key={m.actor.id}
+                      className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2"
+                    >
+                      <button
+                        onClick={() => onOpenProfile(m.actor.username)}
+                        className="transition-opacity hover:opacity-80"
+                      >
+                        <Avatar
+                          seed={m.actor.handle}
+                          name={name}
+                          src={m.actor.avatarUrl}
+                          className="h-9 w-9 text-sm"
+                        />
                       </button>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{name}</p>
@@ -167,86 +178,101 @@ export function MembersView({
             </section>
           )}
           <div className="divide-y divide-border">
-          {activeMembers.map((m) => {
-            const name = m.actor.displayName ?? m.actor.username;
-            const isOwner = m.actor.id === community.ownerActorId;
-            const isSelf = m.actor.id === user?.actor.id;
-            const editable =
-              canManage && !isOwner && !isSelf && (ROLE_RANK[m.role] ?? 0) < myRank;
-            return (
-              <div key={m.actor.id} className="flex items-center gap-3 px-4 py-3">
-                <button onClick={() => onOpenProfile(m.actor.username)} className="transition-opacity hover:opacity-80">
-                  <Avatar seed={m.actor.handle} name={name} src={m.actor.avatarUrl} className="h-11 w-11 text-base" />
-                </button>
-                <div className="min-w-0 flex-1">
+            {activeMembers.map((m) => {
+              const name = m.actor.displayName ?? m.actor.username;
+              const isOwner = m.actor.id === community.ownerActorId;
+              const isSelf = m.actor.id === user?.actor.id;
+              const editable =
+                canManage && !isOwner && !isSelf && (ROLE_RANK[m.role] ?? 0) < myRank;
+              return (
+                <div key={m.actor.id} className="flex items-center gap-3 px-4 py-3">
                   <button
                     onClick={() => onOpenProfile(m.actor.username)}
-                    className="block truncate text-left text-sm font-semibold hover:underline"
+                    className="transition-opacity hover:opacity-80"
                   >
-                    {name}
+                    <Avatar
+                      seed={m.actor.handle}
+                      name={name}
+                      src={m.actor.avatarUrl}
+                      className="h-11 w-11 text-base"
+                    />
                   </button>
-                  <div className="flex flex-wrap items-center gap-1">
-                    <p className="truncate text-xs text-muted-foreground">{m.actor.handle}</p>
-                    {(memberRoleIds[m.actor.id] ?? []).map((rid) => {
-                      const r = roles.find((x) => x.id === rid);
-                      if (!r) return null;
-                      return (
-                        <span
-                          key={rid}
-                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-                          style={{
-                            color: r.color ?? undefined,
-                            backgroundColor: `${r.color ?? '#94a3b8'}1f`,
-                          }}
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: r.color ?? '#94a3b8' }} />
-                          {r.name}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {canManage && roles.length > 0 && (
-                  <div className="relative">
+                  <div className="min-w-0 flex-1">
                     <button
-                      onClick={() => setOpenRolePicker((cur) => (cur === m.actor.id ? null : m.actor.id))}
-                      title="分配身份组"
-                      className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                      onClick={() => onOpenProfile(m.actor.username)}
+                      className="block truncate text-left text-sm font-semibold hover:underline"
                     >
-                      <Tags className="h-4 w-4" />
+                      {name}
                     </button>
-                    {openRolePicker === m.actor.id && (
-                      <RolePicker
-                        roles={roles}
-                        active={memberRoleIds[m.actor.id] ?? []}
-                        onToggle={(rid) => void toggleMemberRole(m.actor.id, rid)}
-                        onClose={() => setOpenRolePicker(null)}
-                      />
-                    )}
+                    <div className="flex flex-wrap items-center gap-1">
+                      <p className="truncate text-xs text-muted-foreground">{m.actor.handle}</p>
+                      {(memberRoleIds[m.actor.id] ?? []).map((rid) => {
+                        const r = roles.find((x) => x.id === rid);
+                        if (!r) return null;
+                        return (
+                          <span
+                            key={rid}
+                            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                            style={{
+                              color: r.color ?? undefined,
+                              backgroundColor: `${r.color ?? '#94a3b8'}1f`,
+                            }}
+                          >
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: r.color ?? '#94a3b8' }}
+                            />
+                            {r.name}
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
-                {editable ? (
-                  <select
-                    value={m.role}
-                    onChange={(e) => void changeRole(m.actor.id, e.target.value)}
-                    className="rounded-lg border border-border bg-background px-2 py-1 text-xs outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    {/* current role always selectable, plus those below my rank */}
-                    {[...new Set([m.role, ...assignable])].map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_LABEL[r] ?? r}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ROLE_STYLE[m.role] ?? ROLE_STYLE.member}`}>
-                    {ROLE_LABEL[m.role] ?? m.role}
-                  </span>
-                )}
-              </div>
-            );
-          })}
+
+                  {canManage && roles.length > 0 && (
+                    <div className="relative">
+                      <button
+                        onClick={() =>
+                          setOpenRolePicker((cur) => (cur === m.actor.id ? null : m.actor.id))
+                        }
+                        title="分配身份组"
+                        className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                      >
+                        <Tags className="h-4 w-4" />
+                      </button>
+                      {openRolePicker === m.actor.id && (
+                        <RolePicker
+                          roles={roles}
+                          active={memberRoleIds[m.actor.id] ?? []}
+                          onToggle={(rid) => void toggleMemberRole(m.actor.id, rid)}
+                          onClose={() => setOpenRolePicker(null)}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {editable ? (
+                    <select
+                      value={m.role}
+                      onChange={(e) => void changeRole(m.actor.id, e.target.value)}
+                      className="rounded-lg border border-border bg-background px-2 py-1 text-xs outline-none focus:ring-2 focus:ring-ring"
+                    >
+                      {/* current role always selectable, plus those below my rank */}
+                      {[...new Set([m.role, ...assignable])].map((r) => (
+                        <option key={r} value={r}>
+                          {ROLE_LABEL[r] ?? r}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ROLE_STYLE[m.role] ?? ROLE_STYLE.member}`}
+                    >
+                      {ROLE_LABEL[m.role] ?? m.role}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -288,8 +314,16 @@ function RolePicker({
               key={r.id}
               className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-foreground/5"
             >
-              <input type="checkbox" checked={on} onChange={() => onToggle(r.id)} className="h-3.5 w-3.5 accent-primary" />
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color ?? '#94a3b8' }} />
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={() => onToggle(r.id)}
+                className="h-3.5 w-3.5 accent-primary"
+              />
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: r.color ?? '#94a3b8' }}
+              />
               <span className="truncate">{r.name}</span>
             </label>
           );

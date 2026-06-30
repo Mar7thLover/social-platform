@@ -1,5 +1,17 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, inArray, isNotNull, isNull, lt, or, schema, sql, type SQL } from '@social/db';
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  schema,
+  sql,
+  type SQL,
+} from '@social/db';
 import { reactionGroupsForPosts } from '../common/reactions';
 import { hydrateReposts } from '../common/reposts';
 import { serializePost } from '../common/serializers';
@@ -26,25 +38,24 @@ export class TimelineService {
       .select({ id: schema.follows.followeeId })
       .from(schema.follows)
       .where(
-        and(
-          eq(schema.follows.followerId, viewerActorId),
-          eq(schema.follows.state, 'accepted'),
-        ),
+        and(eq(schema.follows.followerId, viewerActorId), eq(schema.follows.state, 'accepted')),
       );
     const joined = await this.db
       .select({ id: schema.memberships.communityId })
       .from(schema.memberships)
       .where(
-        and(
-          eq(schema.memberships.actorId, viewerActorId),
-          eq(schema.memberships.status, 'active'),
-        ),
+        and(eq(schema.memberships.actorId, viewerActorId), eq(schema.memberships.status, 'active')),
       );
 
     const authorIds = [...followees.map((f) => f.id), viewerActorId];
     const orParts: SQL[] = [inArray(schema.posts.actorId, authorIds)];
     if (joined.length > 0) {
-      orParts.push(inArray(schema.posts.communityId, joined.map((j) => j.id)));
+      orParts.push(
+        inArray(
+          schema.posts.communityId,
+          joined.map((j) => j.id),
+        ),
+      );
     }
     const scope = orParts.length > 1 ? or(...orParts)! : orParts[0]!;
 

@@ -26,10 +26,18 @@ export function RightPanel({
 
   return (
     <aside className="hidden h-full w-80 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border bg-background/40 p-4 xl:flex">
-      <SearchBox onOpenProfile={onOpenProfile} onOpenCommunity={onOpenCommunity} onOpenPost={onOpenPost} />
+      <SearchBox
+        onOpenProfile={onOpenProfile}
+        onOpenCommunity={onOpenCommunity}
+        onOpenPost={onOpenPost}
+      />
 
       {community ? (
-        <CommunityAbout community={community} onOpenMembers={onOpenMembers} onOpenProfile={onOpenProfile} />
+        <CommunityAbout
+          community={community}
+          onOpenMembers={onOpenMembers}
+          onOpenProfile={onOpenProfile}
+        />
       ) : (
         <>
           <ClockCard />
@@ -138,7 +146,9 @@ function CheckInCard() {
       setStatus(next);
       confettiBurst(btnRef.current);
       const milestone = [365, 100, 30, 14, 7, 3].find((m) => next.streak === m);
-      setCelebrate(milestone ? `🎉 连续签到 ${milestone} 天！` : `✅ 已签到 · 连续 ${next.streak} 天`);
+      setCelebrate(
+        milestone ? `🎉 连续签到 ${milestone} 天！` : `✅ 已签到 · 连续 ${next.streak} 天`,
+      );
       window.setTimeout(() => setCelebrate(null), 3200);
     } catch {
       /* leave state as-is */
@@ -243,14 +253,22 @@ function CommunityAbout({
   return (
     <section className="card-soft rounded-2xl p-4">
       <div className="flex items-center gap-3">
-        <Avatar seed={community.id} name={community.name} src={community.iconUrl} square className="h-11 w-11 text-base" />
+        <Avatar
+          seed={community.id}
+          name={community.name}
+          src={community.iconUrl}
+          square
+          className="h-11 w-11 text-base"
+        />
         <div className="min-w-0">
           <p className="truncate font-bold leading-tight">{community.name}</p>
           <p className="text-xs text-muted-foreground">{community.memberCount} 名成员</p>
         </div>
       </div>
       {community.description && (
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{community.description}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          {community.description}
+        </p>
       )}
 
       <button

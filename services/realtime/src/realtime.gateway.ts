@@ -56,7 +56,9 @@ function channelRoom(channelId: string): string {
   return `channel:${channelId}`;
 }
 
-@WebSocketGateway({ cors: { origin: true, credentials: true } })
+// CORS is configured dynamically via `ConfiguredIoAdapter` in main.ts (it needs
+// `ConfigService`, which isn't available yet when this decorator evaluates).
+@WebSocketGateway()
 export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
   private readonly logger = new Logger('RealtimeGateway');
   private subscriber?: Subscriber;

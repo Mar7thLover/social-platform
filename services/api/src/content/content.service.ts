@@ -21,7 +21,10 @@ import { postUri } from '../common/uris';
 import { CommunitiesService } from '../communities/communities.service';
 import { DB, type DbClient } from '../db/db.module';
 import { MediaService } from '../media/media.service';
-import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
+import {
+  type CreatedNotification,
+  NotificationsService,
+} from '../notifications/notifications.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { SearchService } from '../search/search.service';
 import type { CreatePostDto, ReactDto } from './dto';
@@ -262,10 +265,7 @@ export class ContentService {
     }
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(schema.posts)
-        .set({ deletedAt: new Date() })
-        .where(eq(schema.posts.id, id));
+      await tx.update(schema.posts).set({ deletedAt: new Date() }).where(eq(schema.posts.id, id));
       if (post.repostOfId) {
         // Reposts don't count toward postsCount; just unwind the boost counter.
         await tx
@@ -386,10 +386,7 @@ export class ContentService {
           eq(schema.reactions.postId, postId),
           eq(schema.reactions.emoji, emoji),
         )
-      : and(
-          eq(schema.reactions.actorId, currentActorId),
-          eq(schema.reactions.postId, postId),
-        );
+      : and(eq(schema.reactions.actorId, currentActorId), eq(schema.reactions.postId, postId));
 
     const removed = await this.db.delete(schema.reactions).where(condition).returning({
       id: schema.reactions.id,
@@ -477,12 +474,7 @@ export class ContentService {
   async unrepost(currentActorId: string, postId: string) {
     const removed = await this.db
       .delete(schema.posts)
-      .where(
-        and(
-          eq(schema.posts.actorId, currentActorId),
-          eq(schema.posts.repostOfId, postId),
-        ),
-      )
+      .where(and(eq(schema.posts.actorId, currentActorId), eq(schema.posts.repostOfId, postId)))
       .returning({ id: schema.posts.id });
     if (removed.length > 0) {
       await this.db
@@ -497,7 +489,8 @@ export class ContentService {
 
   /** Fresh per-emoji reaction summary for a single post, from the viewer's perspective. */
   private async reactionSummary(postId: string, viewerActorId: string) {
-    const groups = (await reactionGroupsForPosts(this.db, [postId], viewerActorId)).get(postId) ?? [];
+    const groups =
+      (await reactionGroupsForPosts(this.db, [postId], viewerActorId)).get(postId) ?? [];
     return {
       reactions: groups,
       reactionCount: groups.reduce((sum, g) => sum + g.count, 0),

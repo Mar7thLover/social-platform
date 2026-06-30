@@ -98,7 +98,10 @@ export function PostDetailView({
   return (
     <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-3 backdrop-blur-xl">
-        <button onClick={onBack} className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground">
+        <button
+          onClick={onBack}
+          className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+        >
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h1 className="text-[17px] font-bold">帖子</h1>
@@ -107,7 +110,9 @@ export function PostDetailView({
       {loading ? (
         <FeedSkeleton count={3} />
       ) : !post ? (
-        <div className="px-4 py-20 text-center text-sm text-muted-foreground">帖子不存在或已删除</div>
+        <div className="px-4 py-20 text-center text-sm text-muted-foreground">
+          帖子不存在或已删除
+        </div>
       ) : (
         <>
           <div className="border-b border-border">
@@ -127,40 +132,42 @@ export function PostDetailView({
                 你在此社区没有回复权限。
               </p>
             ) : (
-            <div className="flex gap-3">
-              {user && (
-                <Avatar
-                  seed={user.actor.handle}
-                  name={user.actor.displayName ?? user.actor.username}
-                  src={user.actor.avatarUrl}
-                  className="h-9 w-9 text-sm"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <MentionTextarea
-                  value={text}
-                  onChange={setText}
-                  rows={2}
-                  placeholder="写下你的回复… 输入 @ 提及用户"
-                  className="w-full resize-none bg-transparent pt-1 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground"
-                />
-                <div className="mt-1 flex justify-end">
-                  <button
-                    onClick={() => void submitReply()}
-                    disabled={busy || !text.trim()}
-                    className="rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-all hover:brightness-110 disabled:opacity-40"
-                  >
-                    {busy ? '回复中…' : '回复'}
-                  </button>
+              <div className="flex gap-3">
+                {user && (
+                  <Avatar
+                    seed={user.actor.handle}
+                    name={user.actor.displayName ?? user.actor.username}
+                    src={user.actor.avatarUrl}
+                    className="h-9 w-9 text-sm"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <MentionTextarea
+                    value={text}
+                    onChange={setText}
+                    rows={2}
+                    placeholder="写下你的回复… 输入 @ 提及用户"
+                    className="w-full resize-none bg-transparent pt-1 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground"
+                  />
+                  <div className="mt-1 flex justify-end">
+                    <button
+                      onClick={() => void submitReply()}
+                      disabled={busy || !text.trim()}
+                      className="rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-all hover:brightness-110 disabled:opacity-40"
+                    >
+                      {busy ? '回复中…' : '回复'}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
             )}
           </div>
 
           {/* Replies */}
           {replies.length === 0 ? (
-            <div className="px-4 py-12 text-center text-sm text-muted-foreground">还没有回复，来说两句</div>
+            <div className="px-4 py-12 text-center text-sm text-muted-foreground">
+              还没有回复，来说两句
+            </div>
           ) : (
             <div className="divide-y divide-border">
               {replies.map((r) => (

@@ -129,23 +129,52 @@ export function ServerSettingsView({
             onClick={() => bannerInput.current?.click()}
             className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-black/70"
           >
-            {uploading === 'banner' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            {uploading === 'banner' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ImagePlus className="h-4 w-4" />
+            )}
             更换横幅
           </button>
         </div>
 
         {/* Icon */}
         <div className="-mt-10 px-1">
-          <button onClick={() => iconInput.current?.click()} className="group relative inline-block">
-            <Avatar seed={community.id} name={name} src={iconUrl} square className="h-20 w-20 text-2xl ring-4 ring-card" />
+          <button
+            onClick={() => iconInput.current?.click()}
+            className="group relative inline-block"
+          >
+            <Avatar
+              seed={community.id}
+              name={name}
+              src={iconUrl}
+              square
+              className="h-20 w-20 text-2xl ring-4 ring-card"
+            />
             <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {uploading === 'icon' ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+              {uploading === 'icon' ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <ImagePlus className="h-5 w-5" />
+              )}
             </span>
           </button>
         </div>
 
-        <input ref={iconInput} type="file" accept="image/*" hidden onChange={(e) => void upload('icon', e.target.files?.[0])} />
-        <input ref={bannerInput} type="file" accept="image/*" hidden onChange={(e) => void upload('banner', e.target.files?.[0])} />
+        <input
+          ref={iconInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => void upload('icon', e.target.files?.[0])}
+        />
+        <input
+          ref={bannerInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => void upload('banner', e.target.files?.[0])}
+        />
 
         <div className="mt-6 space-y-5">
           <label className="block">
@@ -214,7 +243,9 @@ export function ServerSettingsView({
           <label className="flex cursor-pointer items-center justify-between gap-3">
             <span>
               <span className="block text-sm font-medium">在发现页展示</span>
-              <span className="block text-xs text-muted-foreground">关闭后社区不会出现在公开的发现列表中。</span>
+              <span className="block text-xs text-muted-foreground">
+                关闭后社区不会出现在公开的发现列表中。
+              </span>
             </span>
             <button
               type="button"
@@ -256,9 +287,7 @@ export function ServerSettingsView({
         </section>
 
         {/* Danger zone */}
-        {community.myRole === 'owner' && (
-          <DangerZone community={community} onDeleted={onDeleted} />
-        )}
+        {community.myRole === 'owner' && <DangerZone community={community} onDeleted={onDeleted} />}
       </div>
     </main>
   );
@@ -335,9 +364,15 @@ function ChannelManager({
   return (
     <div className="space-y-2">
       {channels.map((ch) => (
-        <div key={ch.id} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2">
+        <div
+          key={ch.id}
+          className="flex items-center gap-2 rounded-xl border border-border px-3 py-2"
+        >
           <Hash className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <button onClick={() => void rename(ch)} className="min-w-0 flex-1 truncate text-left text-sm hover:underline">
+          <button
+            onClick={() => void rename(ch)}
+            className="min-w-0 flex-1 truncate text-left text-sm hover:underline"
+          >
             {ch.name}
             <span className="ml-2 rounded-full bg-secondary/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
               {TYPE_LABEL[ch.type] ?? ch.type}
@@ -348,7 +383,9 @@ function ChannelManager({
             onClick={() => void makeDefault(ch)}
             title={ch.isDefault ? '默认频道' : '设为默认'}
             className={`rounded-lg p-1.5 transition-colors ${
-              ch.isDefault ? 'text-amber-500' : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
+              ch.isDefault
+                ? 'text-amber-500'
+                : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
             }`}
           >
             <Star className={`h-4 w-4 ${ch.isDefault ? 'fill-amber-500' : ''}`} />
@@ -397,17 +434,16 @@ function ChannelManager({
   );
 }
 
-function DangerZone({
-  community,
-  onDeleted,
-}: {
-  community: CommunityDto;
-  onDeleted: () => void;
-}) {
+function DangerZone({ community, onDeleted }: { community: CommunityDto; onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
 
   async function remove() {
-    if (!window.confirm(`确定删除社区「${community.name}」？此操作不可撤销，所有频道、成员与身份组都会被移除。`)) return;
+    if (
+      !window.confirm(
+        `确定删除社区「${community.name}」？此操作不可撤销，所有频道、成员与身份组都会被移除。`,
+      )
+    )
+      return;
     const confirmName = window.prompt(`请输入社区名称「${community.name}」以确认删除`);
     if (confirmName !== community.name) {
       if (confirmName !== null) toast.error('名称不匹配，已取消');
@@ -434,7 +470,11 @@ function DangerZone({
         disabled={busy}
         className="flex items-center gap-1.5 rounded-lg border border-destructive/50 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
       >
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+        {busy ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Trash2 className="h-3.5 w-3.5" />
+        )}
         删除社区
       </button>
     </section>

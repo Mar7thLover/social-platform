@@ -1,0 +1,69 @@
+name: Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: integration-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: E2E smoke (Docker infra + API)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install pnpm
+        run: corepack prepare pnpm@9.15.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Start infrastructure
+        run: docker compose -f infra/docker-compose.yml up -d --wait postgres redis
+
+      - name: Build backend packages
+        run: pnpm turbo run build --filter=@social/identity --filter=@social/api
+
+      - name: Run migrations
+        run: |
+          set -a
+          . ./.env
+          set +a
+          pnpm db:migrate
+
+      - name: Start identity & api services
+        run: |
+          set -a
+          . ./.env
+          set +a
+          pnpm --filter @social/identity start &
+          pnpm --filter @social/api start &
+          echo "Waiting for services to listen…"
+          for i in $(seq 1 45); do
+            if curl -sf http://localhost:4001/api/health >/dev/null && curl -sf http://localhost:4002/api/health >/dev/null; then
+              echo "Services ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Services failed to start in time"
+          exit 1
+
+      - name: Run smoke test
+        run: node scripts/smoke-ci.mjs

@@ -152,10 +152,7 @@ export class RolesService {
     await this.db
       .delete(schema.memberRoles)
       .where(
-        and(
-          eq(schema.memberRoles.roleId, role.id),
-          eq(schema.memberRoles.actorId, targetActorId),
-        ),
+        and(eq(schema.memberRoles.roleId, role.id), eq(schema.memberRoles.actorId, targetActorId)),
       );
     return { assigned: false };
   }
@@ -247,11 +244,7 @@ export class RolesService {
   }
 
   /** A non-admin manager cannot grant permissions they don't personally hold. */
-  private async assertCanGrant(
-    communityId: string,
-    actorId: string,
-    perms: readonly string[],
-  ) {
+  private async assertCanGrant(communityId: string, actorId: string, perms: readonly string[]) {
     const effective = await this.permissions.effectivePermissions(communityId, actorId);
     if (effective.has('ADMINISTRATOR')) return;
     for (const p of perms) {

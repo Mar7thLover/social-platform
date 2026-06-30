@@ -18,7 +18,9 @@ export class ProfilesService {
     const [actor] = await this.db
       .select()
       .from(schema.actors)
-      .where(and(eq(schema.actors.username, username.toLowerCase()), eq(schema.actors.isLocal, true)))
+      .where(
+        and(eq(schema.actors.username, username.toLowerCase()), eq(schema.actors.isLocal, true)),
+      )
       .limit(1);
     if (!actor) throw new NotFoundException('user not found');
     return actor;
