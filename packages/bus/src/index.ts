@@ -21,8 +21,36 @@ function connect(redisUrl: string): Redis {
   return client;
 }
 
+const PING_TIMEOUT_MS = 1500;
+
+/**
+ * `maxRetriesPerRequest: null` (above) makes ioredis queue commands
+ * indefinitely while disconnected instead of rejecting — great for the
+ * pub/sub use case (never drop an event), but it means a bare `redis.ping()`
+ * would hang forever during an outage instead of failing fast. Health checks
+ * need the opposite: fail quickly so the caller can report "unhealthy".
+ */
+async function pingWithTimeout(redis: Redis): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      redis.ping(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('ping timed out')), PING_TIMEOUT_MS);
+      }),
+    ]);
+    return result === 'PONG';
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface Publisher {
   publish(event: DomainEvent): Promise<void>;
+  /** Liveness probe for health checks — true iff Redis responds to PING. */
+  ping(): Promise<boolean>;
   close(): Promise<void>;
 }
 
@@ -31,6 +59,9 @@ export function createPublisher(redisUrl: string): Publisher {
   return {
     async publish(event) {
       await redis.publish(DOMAIN_EVENTS_CHANNEL, JSON.stringify(event));
+    },
+    async ping() {
+      return pingWithTimeout(redis);
     },
     async close() {
       await redis.quit();
@@ -55,6 +86,27 @@ export function createSubscriber(redisUrl: string): Subscriber {
         }
       });
       await redis.subscribe(DOMAIN_EVENTS_CHANNEL);
+    },
+    async close() {
+      await redis.quit();
+    },
+  };
+}
+
+/**
+ * Stand-alone Redis liveness probe for services that only subscribe (and
+ * therefore don't hold a `Publisher`) — e.g. the realtime gateway's health
+ * endpoint. Opens its own lightweight connection, independent of any
+ * publish/subscribe channel.
+ */
+export function createRedisPing(redisUrl: string): {
+  ping(): Promise<boolean>;
+  close(): Promise<void>;
+} {
+  const redis = connect(redisUrl);
+  return {
+    async ping() {
+      return pingWithTimeout(redis);
     },
     async close() {
       await redis.quit();
