@@ -105,17 +105,41 @@ pnpm dev
 | `pnpm build` | 构建所有包/应用 |
 | `pnpm typecheck` | 全量类型检查 |
 | `pnpm lint` / `pnpm format` | 代码检查 / 格式化 |
+| `pnpm test` | 单元测试（Vitest） |
+| `pnpm format:check` | Prettier 格式检查（CI 门禁） |
 | `pnpm db:generate` / `db:migrate` / `db:studio` | Drizzle 迁移与可视化 |
 | `pnpm infra:up` / `infra:down` / `infra:logs` | 基础设施栈 |
 
 ## 验证 / 冒烟测试
 
+### 单元测试
+
+```bash
+pnpm test    # packages/types、packages/bus、services/identity、services/api
+```
+
+### 健康检查
+
+各后端服务 `/api/health` 会探测真实依赖连通性（非硬编码 `ok`）：
+
+| 服务 | 检查项 |
+|---|---|
+| identity | Postgres |
+| api | Postgres + Redis |
+| realtime | Redis |
+
+依赖不可用时返回 **503** 及 `checks` 明细，便于编排器（K8s / compose）判断实例状态。
+
+### 端到端冒烟
+
 `identity` 服务可在无数据库时启动并响应健康检查（postgres.js 惰性连接）：
 
 ```bash
 node services/identity/dist/main.js   # 设置 DATABASE_URL 后
-curl http://localhost:4001/api/health # => {"status":"ok","service":"identity",...}
+curl http://localhost:4001/api/health
 ```
+
+`scripts/smoke-*.mjs` 覆盖注册、发帖、通知、实时等完整链路，需 Docker 基础设施运行中。
 
 完整的 Phase 1 验收链路（待实现）：
 `注册 → 创建社区 → 建频道 → 发 Markdown 帖 → 主页时间线可见 → reaction → WebSocket 增量更新`
@@ -123,6 +147,28 @@ curl http://localhost:4001/api/health # => {"status":"ok","service":"identity",.
 ## 部署说明
 
 - **前端**（Next.js）可部署 Vercel。
-- **后端服务**（NestJS / WebSocket / 转码 / 联邦投递）为有状态/长连接负载，需**持久化容器 / K8s**，不走纯 Serverless。自托管以 `infra/docker-compose.yml` 一键起栈。
+- **后端服务**（NestJS / WebSocket / 转码 / 联邦投递）为有状态/长连接负载，需**持久化容器 / K8s**，不走纯 Serverless。
+
+### 自托管
+
+**仅基础设施**（开发常用）：
+
+```bash
+pnpm infra:up
+```
+
+**基础设施 + 应用服务**（identity / api / realtime 容器化）：
+
+```bash
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.apps.yml up -d --build
+```
+
+单独构建某个服务镜像（在仓库根目录执行）：
+
+```bash
+docker build -f services/identity/Dockerfile -t social-identity .
+```
+
+生产部署前请修改 `.env` 中的 `JWT_*_SECRET`、`CORS_ORIGINS`、`MEILI_MASTER_KEY` 等默认值。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 详见 [ADR 0002 — 技术栈](docs/adr/0002-tech-stack.md)。
