@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { parseAllowedOrigins } from './common/cors';
 import { ConfiguredIoAdapter } from './common/io-adapter';
 
@@ -10,6 +11,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   app.use(helmet({ contentSecurityPolicy: false }));
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   const config = app.get(ConfigService);
   const allowedOrigins = parseAllowedOrigins(config.get('CORS_ORIGINS'));
