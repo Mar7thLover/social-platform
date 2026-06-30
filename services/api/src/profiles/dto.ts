@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -20,4 +20,8 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(1000)
   headerUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  manuallyApprovesFollowers?: boolean;
 }

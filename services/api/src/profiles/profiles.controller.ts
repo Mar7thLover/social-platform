@@ -43,7 +43,7 @@ export class ProfilesController {
     @Query('before') before?: string,
     @Query('filter') filter?: string,
   ) {
-    return this.profiles.getPosts(username, user?.actorId, { limit, before }, filter);
+    return this.profiles.getPosts(username, user?.actorId, { limit, before }, filter, user?.sub);
   }
 
   @Get(':username/activity')

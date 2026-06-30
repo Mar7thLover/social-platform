@@ -7,6 +7,7 @@ import { useSocket } from '@/lib/socket';
 import { parseSticker, stickerMessage } from '@/lib/stickers';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
+import { MentionText } from './mention-text';
 import { MentionTextarea } from './mention-textarea';
 import { StickerPicker } from './sticker-picker';
 
@@ -140,7 +141,7 @@ export function ChatView({ channel, community }: { channel: ChannelDto; communit
                     />
                   ) : (
                     <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
-                      {m.content}
+                      <MentionText text={m.content} />
                     </p>
                   )}
                 </div>

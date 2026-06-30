@@ -188,6 +188,8 @@ export class AuthService {
         displayName: actor.displayName,
         summary: actor.summary,
         avatarUrl: actor.avatarUrl,
+        headerUrl: actor.headerUrl,
+        manuallyApprovesFollowers: actor.manuallyApprovesFollowers,
       },
     };
   }

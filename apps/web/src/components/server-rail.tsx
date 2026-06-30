@@ -1,6 +1,6 @@
 'use client';
 import type { ReactNode } from 'react';
-import { Compass, Home, Plus } from 'lucide-react';
+import { Compass, Home, Bookmark, Plus } from 'lucide-react';
 import type { CommunityDto } from '@/lib/api';
 import type { Selection } from '@/lib/selection';
 import { Avatar } from './avatar';
@@ -10,6 +10,7 @@ export function ServerRail({
   selection,
   onHome,
   onExplore,
+  onBookmarks,
   onSelect,
   onCreate,
 }: {
@@ -17,6 +18,7 @@ export function ServerRail({
   selection: Selection;
   onHome: () => void;
   onExplore: () => void;
+  onBookmarks: () => void;
   onSelect: (c: CommunityDto) => void;
   onCreate: () => void;
 }) {
@@ -47,6 +49,20 @@ export function ServerRail({
           }`}
         >
           <Compass className="h-5 w-5" />
+        </button>
+      </RailSlot>
+
+      <RailSlot active={selection.kind === 'bookmarks'}>
+        <button
+          title="收藏"
+          onClick={onBookmarks}
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-all duration-200 ${
+            selection.kind === 'bookmarks'
+              ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
+              : 'bg-secondary/70 text-muted-foreground hover:rounded-xl hover:bg-accent hover:text-accent-foreground'
+          }`}
+        >
+          <Bookmark className="h-5 w-5" />
         </button>
       </RailSlot>
 

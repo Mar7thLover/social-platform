@@ -3,6 +3,7 @@ import type { ChannelDto, CommunityDto } from './api';
 export type Selection =
   | { kind: 'home' }
   | { kind: 'explore' }
+  | { kind: 'bookmarks' }
   | { kind: 'community'; community: CommunityDto; channel?: ChannelDto }
   | { kind: 'profile'; username: string }
   | { kind: 'settings' }

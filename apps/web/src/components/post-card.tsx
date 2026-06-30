@@ -1,6 +1,14 @@
 'use client';
 import Link from 'next/link';
-import { MessageSquare, MoreHorizontal, Pin, Repeat2, SmilePlus, Trash2 } from 'lucide-react';
+import {
+  MessageSquare,
+  MoreHorizontal,
+  Pin,
+  Repeat2,
+  SmilePlus,
+  Trash2,
+  Bookmark,
+} from 'lucide-react';
 import { useState } from 'react';
 import { api, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -61,6 +69,17 @@ export function PostCard({
       const updated = subject.reposted
         ? await api.unrepost(subject.id)
         : await api.repost(subject.id);
+      onUpdated?.(isRepost ? { ...post, repostOf: updated } : updated);
+    } catch (e) {
+      toast.error(errorMessage(e, '操作失败'));
+    }
+  }
+
+  async function toggleBookmark() {
+    try {
+      const updated = subject.bookmarked
+        ? await api.unbookmark(subject.id)
+        : await api.bookmark(subject.id);
       onUpdated?.(isRepost ? { ...post, repostOf: updated } : updated);
     } catch (e) {
       toast.error(errorMessage(e, '操作失败'));
@@ -195,6 +214,19 @@ export function PostCard({
             >
               <Repeat2 className="h-[18px] w-[18px]" />
               {subject.repostCount > 0 && subject.repostCount}
+            </button>
+            <button
+              onClick={() => void toggleBookmark()}
+              title={subject.bookmarked ? '取消收藏' : '收藏'}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${
+                subject.bookmarked
+                  ? 'text-amber-500 hover:bg-amber-500/10'
+                  : 'hover:bg-foreground/[0.06] hover:text-foreground'
+              }`}
+            >
+              <Bookmark
+                className={`h-[18px] w-[18px] ${subject.bookmarked ? 'fill-current' : ''}`}
+              />
             </button>
             <span className="mx-1 h-5 w-px bg-border" />
 
