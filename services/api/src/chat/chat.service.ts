@@ -13,7 +13,10 @@ import { accountIdForActor } from '../common/accounts';
 import { parseMentions } from '../common/mentions';
 import { serializeChatMessage } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
-import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
+import {
+  type CreatedNotification,
+  NotificationsService,
+} from '../notifications/notifications.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import type { SendMessageDto } from './dto';
 

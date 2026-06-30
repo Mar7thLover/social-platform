@@ -28,9 +28,7 @@ function describe(n: NotificationDto): string {
     case 'reply':
       return `${who} 回复了你`;
     case 'mention':
-      return n.data.source === 'chat'
-        ? `${who} 在聊天中提到了你`
-        : `${who} 提到了你`;
+      return n.data.source === 'chat' ? `${who} 在聊天中提到了你` : `${who} 提到了你`;
     case 'repost':
       return `${who} 转发了你的帖子`;
     default:

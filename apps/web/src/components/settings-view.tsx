@@ -26,7 +26,9 @@ export function SettingsView() {
   const [summary, setSummary] = useState(user?.actor.summary ?? '');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.actor.avatarUrl ?? null);
   const [headerUrl, setHeaderUrl] = useState<string | null>(user?.actor.headerUrl ?? null);
-  const [lockedAccount, setLockedAccount] = useState(user?.actor.manuallyApprovesFollowers ?? false);
+  const [lockedAccount, setLockedAccount] = useState(
+    user?.actor.manuallyApprovesFollowers ?? false,
+  );
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<'avatar' | 'header' | null>(null);
   const [saved, setSaved] = useState(false);

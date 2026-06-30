@@ -116,7 +116,13 @@ export function AppShell() {
   }, []);
 
   const loadFeed = useCallback(async (sel: AppSelection, before?: string) => {
-    if (sel.kind !== 'home' && sel.kind !== 'community' && sel.kind !== 'explore' && sel.kind !== 'bookmarks') return;
+    if (
+      sel.kind !== 'home' &&
+      sel.kind !== 'community' &&
+      sel.kind !== 'explore' &&
+      sel.kind !== 'bookmarks'
+    )
+      return;
     const isMore = !!before;
     if (isMore) setLoadingMore(true);
     else setLoading(true);

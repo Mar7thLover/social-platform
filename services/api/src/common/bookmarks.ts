@@ -12,10 +12,7 @@ export async function bookmarkedPostIds(
     .select({ postId: schema.bookmarks.postId })
     .from(schema.bookmarks)
     .where(
-      and(
-        eq(schema.bookmarks.accountId, accountId),
-        inArray(schema.bookmarks.postId, postIds),
-      ),
+      and(eq(schema.bookmarks.accountId, accountId), inArray(schema.bookmarks.postId, postIds)),
     );
   return new Set(rows.map((r) => r.postId));
 }

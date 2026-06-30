@@ -62,10 +62,16 @@ export class ProfilesService {
     viewerAccountId?: string,
   ) {
     const actor = await this.resolveLocalActor(username);
-    return this.timeline.userTimeline(actor.id, viewerActorId, opts, {
-      mediaOnly: filter === 'media',
-      pinnedOnly: filter === 'pinned',
-    }, viewerAccountId);
+    return this.timeline.userTimeline(
+      actor.id,
+      viewerActorId,
+      opts,
+      {
+        mediaOnly: filter === 'media',
+        pinnedOnly: filter === 'pinned',
+      },
+      viewerAccountId,
+    );
   }
 
   /** Daily post counts over the last `days` days — feeds the activity heatmap. */
