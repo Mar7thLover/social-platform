@@ -138,9 +138,7 @@ describe('AuthService.refresh', () => {
     const db = createDbStub([[]]);
     const service = makeService(db);
 
-    await expect(service.refresh({ refreshToken: 'a'.repeat(48) })).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(service.refresh('a'.repeat(48))).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('rejects an expired refresh token', async () => {
@@ -149,9 +147,7 @@ describe('AuthService.refresh', () => {
     ]);
     const service = makeService(db);
 
-    await expect(service.refresh({ refreshToken: 'a'.repeat(48) })).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(service.refresh('a'.repeat(48))).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('rotates the session and issues a new token pair when valid', async () => {
@@ -164,7 +160,7 @@ describe('AuthService.refresh', () => {
     ]);
     const service = makeService(db);
 
-    const result = await service.refresh({ refreshToken: 'a'.repeat(48) });
+    const result = await service.refresh('a'.repeat(48));
     expect(result.accessToken).toBe('signed.jwt.token');
     expect(result.refreshToken).toBeTypeOf('string');
   });

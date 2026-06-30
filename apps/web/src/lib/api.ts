@@ -1,33 +1,35 @@
 // Typed browser API client for the identity + api services.
 const IDENTITY = process.env.NEXT_PUBLIC_IDENTITY_URL ?? 'http://localhost:4001/api';
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4002/api';
-const TOKEN_KEY = 'social.token';
-const REFRESH_KEY = 'social.refresh';
+
+// The access token lives only in memory — never in localStorage — so an XSS
+// payload can at worst steal a token valid for ~15 minutes. The refresh
+// token (30 days) never reaches client JS at all: identity sets it as an
+// httpOnly cookie (see services/identity/src/auth/refresh-cookie.ts), which
+// the browser sends automatically on /auth/* requests via `credentials:
+// 'include'` below. This means every fresh page load starts with no access
+// token in memory and must silently re-authenticate via the cookie — see
+// AuthProvider's mount effect in lib/auth.tsx.
+let accessToken: string | null = null;
 
 export function getToken(): string | null {
-  return typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_KEY) : null;
+  return accessToken;
 }
 export function setToken(token: string): void {
-  window.localStorage.setItem(TOKEN_KEY, token);
-}
-export function getRefreshToken(): string | null {
-  return typeof window !== 'undefined' ? window.localStorage.getItem(REFRESH_KEY) : null;
-}
-export function setRefreshToken(token: string): void {
-  window.localStorage.setItem(REFRESH_KEY, token);
+  accessToken = token;
 }
 export function clearTokens(): void {
-  window.localStorage.removeItem(TOKEN_KEY);
-  window.localStorage.removeItem(REFRESH_KEY);
-}
-/** @deprecated use clearTokens */
-export function clearToken(): void {
-  clearTokens();
+  accessToken = null;
+  // One-time cleanup of localStorage keys used before this cookie-based
+  // migration, so stale tokens from an old session don't linger forever.
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem('social.token');
+    window.localStorage.removeItem('social.refresh');
+  }
 }
 
-export function setAuthTokens(accessToken: string, refreshToken: string): void {
-  setToken(accessToken);
-  setRefreshToken(refreshToken);
+export function setAuthTokens(accessTokenValue: string): void {
+  setToken(accessTokenValue);
 }
 
 type SessionExpiredListener = () => void;
@@ -55,19 +57,18 @@ export class ApiError extends Error {
 let refreshInFlight: Promise<boolean> | null = null;
 
 async function tryRefreshSession(): Promise<boolean> {
-  const refresh = getRefreshToken();
-  if (!refresh) return false;
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
         const res = await fetch(`${IDENTITY}/auth/refresh`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: refresh }),
+          body: '{}',
         });
         if (!res.ok) return false;
         const data = (await res.json()) as AuthResult;
-        setAuthTokens(data.accessToken, data.refreshToken);
+        setAuthTokens(data.accessToken);
         return true;
       } catch {
         return false;
@@ -104,7 +105,7 @@ async function req<T>(
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${base}${path}`, { ...opts, headers });
+  const res = await fetch(`${base}${path}`, { ...opts, headers, credentials: 'include' });
   if (
     res.status === 401 &&
     !retried &&
@@ -125,6 +126,7 @@ async function uploadReq(url: string, fd: FormData, retried = false): Promise<Re
   const token = getToken();
   const res = await fetch(url, {
     method: 'POST',
+    credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: fd,
   });
@@ -308,7 +310,6 @@ export interface DmThreadDto {
 }
 export interface AuthResult {
   accessToken: string;
-  refreshToken: string;
   account: AccountDto;
 }
 export interface SearchActorHit {
@@ -352,22 +353,10 @@ export const api = {
     req<AuthResult>(IDENTITY, '/auth/register', { method: 'POST', body: JSON.stringify(b) }),
   login: (b: { email: string; password: string }) =>
     req<AuthResult>(IDENTITY, '/auth/login', { method: 'POST', body: JSON.stringify(b) }),
-  refresh: () => {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) return Promise.reject(new ApiError(401, 'no refresh token'));
-    return req<AuthResult>(IDENTITY, '/auth/refresh', {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken }),
-    });
-  },
-  logout: () => {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) return Promise.resolve({ ok: true });
-    return req<{ ok: boolean }>(IDENTITY, '/auth/logout', {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken }),
-    });
-  },
+  // Both rely solely on the httpOnly refresh-token cookie (sent automatically
+  // via `credentials: 'include'` in `req()`) — no token is read from JS state.
+  refresh: () => req<AuthResult>(IDENTITY, '/auth/refresh', { method: 'POST', body: '{}' }),
+  logout: () => req<{ ok: boolean }>(IDENTITY, '/auth/logout', { method: 'POST', body: '{}' }),
   me: () => req<AccountDto>(IDENTITY, '/auth/me'),
 
   listCommunities: () => req<CommunityDto[]>(API, '/communities'),

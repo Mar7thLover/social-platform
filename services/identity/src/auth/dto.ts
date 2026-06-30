@@ -30,7 +30,12 @@ export class LoginDto {
 }
 
 export class RefreshDto {
+  // Browser clients send the refresh token via the httpOnly `social_refresh`
+  // cookie (see refresh-cookie.ts) and omit this field entirely; it remains
+  // available as a fallback for non-browser API consumers (scripts, future
+  // mobile clients) that can't rely on cookies.
+  @IsOptional()
   @IsString()
   @MinLength(16)
-  refreshToken!: string;
+  refreshToken?: string;
 }

@@ -1,14 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import {
-  api,
-  clearTokens,
-  getRefreshToken,
-  getToken,
-  onSessionExpired,
-  setAuthTokens,
-  type AccountDto,
-} from './api';
+import { api, clearTokens, onSessionExpired, setAuthTokens, type AccountDto } from './api';
 import { toast } from './toast';
 
 interface AuthContextValue {
@@ -39,28 +31,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // The access token lives only in memory, so it's never available on a
+    // fresh page load — always attempt a silent refresh via the httpOnly
+    // cookie first; a 401 there just means "not logged in".
     let active = true;
     (async () => {
-      if (getToken()) {
-        try {
-          const me = await api.me();
-          if (active) setUser(me);
-        } catch {
-          if (getRefreshToken()) {
-            try {
-              const res = await api.refresh();
-              setAuthTokens(res.accessToken, res.refreshToken);
-              const me = await api.me();
-              if (active) setUser(me);
-            } catch {
-              clearTokens();
-            }
-          } else {
-            clearTokens();
-          }
-        }
+      try {
+        const res = await api.refresh();
+        setAuthTokens(res.accessToken);
+        const me = await api.me();
+        if (active) setUser(me);
+      } catch {
+        clearTokens();
+      } finally {
+        if (active) setLoading(false);
       }
-      if (active) setLoading(false);
     })();
     return () => {
       active = false;
@@ -69,14 +54,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await api.login({ email, password });
-    setAuthTokens(res.accessToken, res.refreshToken);
+    setAuthTokens(res.accessToken);
     setUser(res.account);
   }, []);
 
   const register = useCallback(
     async (b: { username: string; email: string; password: string; displayName?: string }) => {
       const res = await api.register(b);
-      setAuthTokens(res.accessToken, res.refreshToken);
+      setAuthTokens(res.accessToken);
       setUser(res.account);
     },
     [],

@@ -64,7 +64,13 @@ CI 在 `integration.yml` 工作流中自动跑 `smoke-ci`（Docker Postgres + Re
 |---|---|
 | `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | 认证密钥，禁止使用 example 默认值 |
 | `CORS_ORIGINS` | 允许携带凭证的浏览器来源白名单（逗号分隔） |
+| `REFRESH_COOKIE_SAMESITE` / `REFRESH_COOKIE_SECURE` | refresh token cookie 属性；web 与 identity 不同注册域时需设 `none`（要求 HTTPS） |
 | `MEILI_MASTER_KEY` / `S3_SECRET_KEY` | 搜索与对象存储密钥 |
+
+### 认证 Token 存储
+
+- **Access token**（15 分钟）：仅保存在前端内存中，不持久化（不进 localStorage），刷新页面后通过 refresh cookie 静默重取。
+- **Refresh token**（30 天）：由 `identity` 服务以 httpOnly cookie（`social_refresh`，path `/api/auth`）下发，浏览器 JS 完全无法读取，显著降低 XSS 场景下的长期会话泄露风险。
 
 ## 容器化部署（可选）
 
