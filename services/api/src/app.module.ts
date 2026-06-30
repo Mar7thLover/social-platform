@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { BusModule } from './bus/bus.module';
 import { ChatModule } from './chat/chat.module';
 import { CheckInModule } from './checkin/checkin.module';
@@ -24,6 +26,8 @@ import { TimelineModule } from './timeline/timeline.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env', '.env'] }),
     JwtModule.register({ global: true }),
+    // Global request-rate limiting (per IP) as a baseline abuse/DoS guard.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     DbModule,
     BusModule,
     PermissionsModule,
@@ -43,5 +47,6 @@ import { TimelineModule } from './timeline/timeline.module';
     RolesModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
