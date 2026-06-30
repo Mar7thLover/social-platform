@@ -30,14 +30,14 @@ describe('RolesService.deleteRole', () => {
       permissions,
     );
 
-    await expect(
-      service.deleteRole('actor-1', 'test-community', 'role-1'),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.deleteRole('actor-1', 'test-community', 'role-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });
 
 describe('RolesService role hierarchy enforcement', () => {
-  it('refuses to manage a role at or above the actor\'s own top role', async () => {
+  it("refuses to manage a role at or above the actor's own top role", async () => {
     const permissions = fakePermissions({
       // Actor holds no ADMINISTRATOR permission, so topPosition() falls back
       // to their highest assigned custom role position (queried below).
@@ -57,7 +57,7 @@ describe('RolesService role hierarchy enforcement', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('allows managing a role strictly below the actor\'s own top role', async () => {
+  it("allows managing a role strictly below the actor's own top role", async () => {
     const permissions = fakePermissions({
       effectivePermissions: vi.fn().mockResolvedValue(new Set()),
     });
@@ -96,7 +96,10 @@ describe('RolesService.createRole permission-grant guard', () => {
     const service = makeService([[COMMUNITY_ROW]], permissions);
 
     await expect(
-      service.createRole('actor-1', 'test-community', { name: 'Mods', permissions: ['BAN_MEMBERS'] }),
+      service.createRole('actor-1', 'test-community', {
+        name: 'Mods',
+        permissions: ['BAN_MEMBERS'],
+      }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 

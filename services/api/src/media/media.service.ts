@@ -52,7 +52,12 @@ export class MediaService {
   }
 
   /** Validate + push an image (or video, when allowed) to object storage; returns metadata (no DB row). */
-  async storeImage(actorId: string, file?: Express.Multer.File, prefix = 'uploads', allowVideo = false) {
+  async storeImage(
+    actorId: string,
+    file?: Express.Multer.File,
+    prefix = 'uploads',
+    allowVideo = false,
+  ) {
     if (!file) throw new BadRequestException('file is required');
     const isVideo = file.mimetype.startsWith('video/');
     if (isVideo && !allowVideo) throw new BadRequestException('images only');

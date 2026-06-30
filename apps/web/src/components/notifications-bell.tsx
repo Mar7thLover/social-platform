@@ -132,21 +132,24 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
     [refreshCount],
   );
 
-  const handleJoinAction = useCallback(async (n: NotificationDto, accept: boolean) => {
-    const slug = n.data.communitySlug as string | undefined;
-    if (!slug || !n.actor?.id) return;
-    setActing(n.id);
-    try {
-      await api.reviewMembership(slug, n.actor.id, accept ? 'approve' : 'reject');
-      setItems((prev) => prev.filter((x) => x.id !== n.id));
-      void refreshCount();
-      toast.success(accept ? '已批准加入申请' : '已拒绝加入申请');
-    } catch (e) {
-      toast.error(errorMessage(e, '操作失败'));
-    } finally {
-      setActing(null);
-    }
-  }, [refreshCount]);
+  const handleJoinAction = useCallback(
+    async (n: NotificationDto, accept: boolean) => {
+      const slug = n.data.communitySlug as string | undefined;
+      if (!slug || !n.actor?.id) return;
+      setActing(n.id);
+      try {
+        await api.reviewMembership(slug, n.actor.id, accept ? 'approve' : 'reject');
+        setItems((prev) => prev.filter((x) => x.id !== n.id));
+        void refreshCount();
+        toast.success(accept ? '已批准加入申请' : '已拒绝加入申请');
+      } catch (e) {
+        toast.error(errorMessage(e, '操作失败'));
+      } finally {
+        setActing(null);
+      }
+    },
+    [refreshCount],
+  );
 
   const openNotification = useCallback(
     (n: NotificationDto) => {
@@ -214,14 +217,21 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
                       onClick={() => openNotification(n)}
                       className="flex w-full items-start gap-2.5 text-left"
                     >
-                      <Avatar seed={n.actor?.handle ?? n.id} name={actorName(n)} src={n.actor?.avatarUrl} className="mt-0.5 h-8 w-8 text-xs" />
+                      <Avatar
+                        seed={n.actor?.handle ?? n.id}
+                        name={actorName(n)}
+                        src={n.actor?.avatarUrl}
+                        className="mt-0.5 h-8 w-8 text-xs"
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="block leading-snug">{describe(n)}</span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">
                           {relativeTime(n.createdAt)}
                         </span>
                       </span>
-                      {!n.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                      {!n.readAt && (
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                      )}
                     </button>
                     {(n.type === 'follow_request' || n.type === 'join_request') && n.actor && (
                       <div className="mt-2 flex gap-2 pl-10">

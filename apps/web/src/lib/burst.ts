@@ -5,7 +5,10 @@
 const CONFETTI_COLORS = ['#C4633F', '#E89015', '#329C6A', '#2389C9', '#8158CC', '#D6446E'];
 
 function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  return (
+    typeof window !== 'undefined' &&
+    !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 function center(anchor: HTMLElement): { x: number; y: number } {

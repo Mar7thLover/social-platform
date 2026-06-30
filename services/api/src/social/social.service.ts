@@ -1,16 +1,14 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, eq, schema, sql } from '@social/db';
 import { v7 as uuidv7 } from 'uuid';
 import { accountIdForActor } from '../common/accounts';
 import { recordActivity } from '../common/activity-log';
 import { DB, type DbClient } from '../db/db.module';
-import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
+import {
+  type CreatedNotification,
+  NotificationsService,
+} from '../notifications/notifications.service';
 
 @Injectable()
 export class SocialService {

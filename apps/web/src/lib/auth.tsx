@@ -15,7 +15,12 @@ interface AuthContextValue {
   user: AccountDto | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (b: { username: string; email: string; password: string; displayName?: string }) => Promise<void>;
+  register: (b: {
+    username: string;
+    email: string;
+    password: string;
+    displayName?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }

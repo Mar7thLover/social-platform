@@ -35,7 +35,9 @@ export class ChatService {
     const id = uuidv7();
     const createdAt = new Date();
     const content = dto.content.trim();
-    await this.db.insert(schema.chatMessages).values({ id, channelId, actorId, content, createdAt });
+    await this.db
+      .insert(schema.chatMessages)
+      .values({ id, channelId, actorId, content, createdAt });
 
     const [author] = await this.db
       .select()
@@ -63,7 +65,8 @@ export class ChatService {
     ];
     if (opts.before) {
       const cursor = new Date(opts.before);
-      if (!Number.isNaN(cursor.getTime())) conditions.push(lt(schema.chatMessages.createdAt, cursor));
+      if (!Number.isNaN(cursor.getTime()))
+        conditions.push(lt(schema.chatMessages.createdAt, cursor));
     }
 
     const rows = await this.db

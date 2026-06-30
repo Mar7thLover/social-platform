@@ -1,5 +1,13 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { api, type CustomEmoji } from './api';
 
 interface EmojiContextValue {
@@ -42,11 +50,25 @@ export function useEmojis(): EmojiContextValue {
 const SHORTCODE = /^:([a-z0-9_]+):$/;
 
 /** Render a reaction token: a custom-emoji image when `:code:` is known, else the raw text. */
-export function EmojiLabel({ emoji, map, className }: { emoji: string; map: Map<string, string>; className?: string }) {
+export function EmojiLabel({
+  emoji,
+  map,
+  className,
+}: {
+  emoji: string;
+  map: Map<string, string>;
+  className?: string;
+}) {
   const m = SHORTCODE.exec(emoji);
   const url = m ? map.get(m[1]!) : undefined;
   if (url) {
-    return <img src={url} alt={emoji} className={className ?? 'inline-block h-[18px] w-[18px] object-contain align-text-bottom'} />;
+    return (
+      <img
+        src={url}
+        alt={emoji}
+        className={className ?? 'inline-block h-[18px] w-[18px] object-contain align-text-bottom'}
+      />
+    );
   }
   return <span>{emoji}</span>;
 }

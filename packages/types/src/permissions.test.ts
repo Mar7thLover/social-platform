@@ -20,7 +20,12 @@ describe('isCommunityPermission', () => {
 
 describe('sanitizePermissions', () => {
   it('drops unknown keys and de-duplicates', () => {
-    const out = sanitizePermissions(['MANAGE_CHANNELS', 'NOT_REAL', 'MANAGE_CHANNELS', 'KICK_MEMBERS']);
+    const out = sanitizePermissions([
+      'MANAGE_CHANNELS',
+      'NOT_REAL',
+      'MANAGE_CHANNELS',
+      'KICK_MEMBERS',
+    ]);
     expect(out).toEqual(['MANAGE_CHANNELS', 'KICK_MEMBERS']);
   });
 
@@ -38,10 +43,7 @@ describe('resolvePermissions', () => {
   });
 
   it('unions permissions across every role list', () => {
-    const effective = resolvePermissions([
-      ['VIEW_CHANNELS'],
-      ['CREATE_POSTS', 'SEND_MESSAGES'],
-    ]);
+    const effective = resolvePermissions([['VIEW_CHANNELS'], ['CREATE_POSTS', 'SEND_MESSAGES']]);
     expect(effective).toEqual(new Set(['VIEW_CHANNELS', 'CREATE_POSTS', 'SEND_MESSAGES']));
   });
 

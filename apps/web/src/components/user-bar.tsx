@@ -31,7 +31,12 @@ export function UserBar({
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-foreground/5"
         title="我的主页"
       >
-        <Avatar seed={user.actor.handle} name={name} src={user.actor.avatarUrl} className="h-9 w-9 text-sm" />
+        <Avatar
+          seed={user.actor.handle}
+          name={name}
+          src={user.actor.avatarUrl}
+          className="h-9 w-9 text-sm"
+        />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold leading-tight">{name}</span>
           <span className="block truncate text-xs text-muted-foreground">{user.actor.handle}</span>
@@ -49,15 +54,37 @@ export function UserBar({
 
       {menu && (
         <>
-          <button aria-label="关闭" className="fixed inset-0 z-40 cursor-default" onClick={() => setMenu(false)} />
+          <button
+            aria-label="关闭"
+            className="fixed inset-0 z-40 cursor-default"
+            onClick={() => setMenu(false)}
+          />
           <div className="absolute bottom-full right-2 z-50 mb-2 w-44 rounded-xl border border-border bg-popover p-1 shadow-2xl shadow-black/30">
-            <MenuItem icon={<UserRound className="h-4 w-4" />} onClick={() => { onOpenProfile(user.actor.username); setMenu(false); }}>
+            <MenuItem
+              icon={<UserRound className="h-4 w-4" />}
+              onClick={() => {
+                onOpenProfile(user.actor.username);
+                setMenu(false);
+              }}
+            >
               我的主页
             </MenuItem>
-            <MenuItem icon={<Mail className="h-4 w-4" />} onClick={() => { onOpenDm(); setMenu(false); }}>
+            <MenuItem
+              icon={<Mail className="h-4 w-4" />}
+              onClick={() => {
+                onOpenDm();
+                setMenu(false);
+              }}
+            >
               私信
             </MenuItem>
-            <MenuItem icon={<Settings className="h-4 w-4" />} onClick={() => { onOpenSettings(); setMenu(false); }}>
+            <MenuItem
+              icon={<Settings className="h-4 w-4" />}
+              onClick={() => {
+                onOpenSettings();
+                setMenu(false);
+              }}
+            >
               设置
             </MenuItem>
             <MenuItem
@@ -66,7 +93,14 @@ export function UserBar({
             >
               {theme === 'dark' ? '浅色模式' : '深色模式'}
             </MenuItem>
-            <MenuItem icon={<LogOut className="h-4 w-4" />} danger onClick={() => { void logout(); setMenu(false); }}>
+            <MenuItem
+              icon={<LogOut className="h-4 w-4" />}
+              danger
+              onClick={() => {
+                void logout();
+                setMenu(false);
+              }}
+            >
               退出登录
             </MenuItem>
           </div>

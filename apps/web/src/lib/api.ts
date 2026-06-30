@@ -83,14 +83,20 @@ async function parseError(res: Response): Promise<string> {
   let message = res.statusText;
   try {
     const body = (await res.json()) as { message?: string | string[] };
-    if (body.message) message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
+    if (body.message)
+      message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
   } catch {
     /* non-JSON error body */
   }
   return message;
 }
 
-async function req<T>(base: string, path: string, opts: RequestInit = {}, retried = false): Promise<T> {
+async function req<T>(
+  base: string,
+  path: string,
+  opts: RequestInit = {},
+  retried = false,
+): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -99,7 +105,13 @@ async function req<T>(base: string, path: string, opts: RequestInit = {}, retrie
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`${base}${path}`, { ...opts, headers });
-  if (res.status === 401 && !retried && path !== '/auth/refresh' && path !== '/auth/login' && path !== '/auth/register') {
+  if (
+    res.status === 401 &&
+    !retried &&
+    path !== '/auth/refresh' &&
+    path !== '/auth/login' &&
+    path !== '/auth/register'
+  ) {
     const ok = await tryRefreshSession();
     if (ok) return req<T>(base, path, opts, true);
     notifySessionExpired();
@@ -258,7 +270,12 @@ export interface NotificationDto {
   readAt: string | null;
   createdAt: string;
   actor: ActorDto | null;
-  post: { id: string; title: string | null; summary: string | null; contentHtml: string | null } | null;
+  post: {
+    id: string;
+    title: string | null;
+    summary: string | null;
+    contentHtml: string | null;
+  } | null;
 }
 export interface NotificationPage {
   items: NotificationDto[];
@@ -479,9 +496,15 @@ export const api = {
     ),
 
   homeTimeline: (before?: string) =>
-    req<TimelinePage>(API, `/timeline/home${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+    req<TimelinePage>(
+      API,
+      `/timeline/home${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+    ),
   publicTimeline: (before?: string) =>
-    req<TimelinePage>(API, `/timeline/public${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+    req<TimelinePage>(
+      API,
+      `/timeline/public${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+    ),
   communityTimeline: (slug: string, before?: string) =>
     req<TimelinePage>(
       API,
@@ -498,9 +521,13 @@ export const api = {
   unfollowActor: (actorId: string) =>
     req<{ following: boolean }>(API, `/follows/${actorId}`, { method: 'DELETE' }),
   acceptFollow: (actorId: string) =>
-    req<{ following: boolean; state: string }>(API, `/follows/${actorId}/accept`, { method: 'POST' }),
+    req<{ following: boolean; state: string }>(API, `/follows/${actorId}/accept`, {
+      method: 'POST',
+    }),
   rejectFollow: (actorId: string) =>
-    req<{ following: boolean; state: string }>(API, `/follows/${actorId}/reject`, { method: 'POST' }),
+    req<{ following: boolean; state: string }>(API, `/follows/${actorId}/reject`, {
+      method: 'POST',
+    }),
 
   getProfile: (username: string) => req<ProfileDto>(API, `/users/${username}`),
   getActivity: (username: string) =>
@@ -557,7 +584,10 @@ export const api = {
   },
 
   listNotifications: (before?: string) =>
-    req<NotificationPage>(API, `/notifications${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+    req<NotificationPage>(
+      API,
+      `/notifications${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+    ),
   unreadCount: () => req<{ count: number }>(API, '/notifications/unread-count'),
   markNotificationsRead: (ids?: string[]) =>
     req<{ updated: number }>(API, '/notifications/read', {

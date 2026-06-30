@@ -44,7 +44,9 @@ export function ExploreView({
       </header>
 
       <section className="p-4">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">发现社区</h2>
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          发现社区
+        </h2>
         {communities.length === 0 ? (
           <p className="text-sm text-muted-foreground">还没有社区。</p>
         ) : (
@@ -56,7 +58,13 @@ export function ExploreView({
                 className="flex flex-col gap-2 rounded-2xl border border-border bg-background/40 p-3 text-left transition-colors hover:border-primary/40 hover:bg-foreground/[0.03]"
               >
                 <div className="flex items-center gap-2.5">
-                  <Avatar seed={c.id} name={c.name} src={c.iconUrl} square className="h-10 w-10 text-sm" />
+                  <Avatar
+                    seed={c.id}
+                    name={c.name}
+                    src={c.iconUrl}
+                    square
+                    className="h-10 w-10 text-sm"
+                  />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold leading-tight">{c.name}</p>
                     <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -64,7 +72,11 @@ export function ExploreView({
                     </p>
                   </div>
                 </div>
-                {c.description && <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{c.description}</p>}
+                {c.description && (
+                  <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    {c.description}
+                  </p>
+                )}
               </button>
             ))}
           </div>
@@ -72,7 +84,9 @@ export function ExploreView({
       </section>
 
       <div className="border-t border-border">
-        <h2 className="px-5 pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">全域动态</h2>
+        <h2 className="px-5 pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          全域动态
+        </h2>
         {loading ? (
           <FeedSkeleton count={4} />
         ) : posts.length === 0 ? (

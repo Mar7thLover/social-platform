@@ -124,7 +124,10 @@ describe('AuthService.login', () => {
     ]);
     const service = makeService(db);
 
-    const result = await service.login({ email: 'alice@example.com', password: 'correct-password' });
+    const result = await service.login({
+      email: 'alice@example.com',
+      password: 'correct-password',
+    });
     expect(result.accessToken).toBe('signed.jwt.token');
     expect(result.account.email).toBe('alice@example.com');
   });
@@ -141,7 +144,9 @@ describe('AuthService.refresh', () => {
   });
 
   it('rejects an expired refresh token', async () => {
-    const db = createDbStub([[{ id: 'session-1', accountId: 'account-1', expiresAt: new Date(Date.now() - 1000) }]]);
+    const db = createDbStub([
+      [{ id: 'session-1', accountId: 'account-1', expiresAt: new Date(Date.now() - 1000) }],
+    ]);
     const service = makeService(db);
 
     await expect(service.refresh({ refreshToken: 'a'.repeat(48) })).rejects.toBeInstanceOf(

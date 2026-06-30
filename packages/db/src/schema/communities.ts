@@ -10,11 +10,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { actors } from './actors';
-import {
-  channelTypeEnum,
-  communityVisibilityEnum,
-  joinPolicyEnum,
-} from './enums';
+import { channelTypeEnum, communityVisibilityEnum, joinPolicyEnum } from './enums';
 import { createdAt, pk, updatedAt } from './_helpers';
 
 /**

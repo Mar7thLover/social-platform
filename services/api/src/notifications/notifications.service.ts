@@ -120,10 +120,7 @@ export class NotificationsService {
       .select({ count: sql<number>`cast(count(*) as int)` })
       .from(schema.notifications)
       .where(
-        and(
-          eq(schema.notifications.accountId, accountId),
-          isNull(schema.notifications.readAt),
-        ),
+        and(eq(schema.notifications.accountId, accountId), isNull(schema.notifications.readAt)),
       );
     return { count: row?.count ?? 0 };
   }
@@ -146,7 +143,11 @@ export class NotificationsService {
   }
 
   /** Remove handled join request notifications for a requester in a community. */
-  async deleteJoinRequest(db: Deleter, requesterActorId: string, communitySlug: string): Promise<void> {
+  async deleteJoinRequest(
+    db: Deleter,
+    requesterActorId: string,
+    communitySlug: string,
+  ): Promise<void> {
     await db
       .delete(schema.notifications)
       .where(

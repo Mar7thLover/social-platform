@@ -60,7 +60,10 @@ export class SearchService implements OnModuleInit {
     try {
       // meilisearch is ESM-only; load it dynamically from this CommonJS service.
       const { Meilisearch } = await import('meilisearch');
-      this.client = new Meilisearch({ host: this.host, apiKey: this.apiKey }) as unknown as MeiliClient;
+      this.client = new Meilisearch({
+        host: this.host,
+        apiKey: this.apiKey,
+      }) as unknown as MeiliClient;
       await this.ensureIndexes();
       await this.reindexAll();
       this.enabled = true;
@@ -84,7 +87,11 @@ export class SearchService implements OnModuleInit {
   async indexActor(actorId: string): Promise<void> {
     if (!this.enabled || !this.client) return;
     try {
-      const [a] = await this.db.select().from(schema.actors).where(eq(schema.actors.id, actorId)).limit(1);
+      const [a] = await this.db
+        .select()
+        .from(schema.actors)
+        .where(eq(schema.actors.id, actorId))
+        .limit(1);
       if (a?.isLocal) await this.client.index('actors').addDocuments([this.actorDoc(a)]);
     } catch (err) {
       this.logger.warn(`indexActor failed: ${(err as Error).message}`);

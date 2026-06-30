@@ -4,7 +4,10 @@ import { ChevronDown, ChevronUp, Loader2, Plus, Shield, Trash2 } from 'lucide-re
 import { api, type CommunityDto, type CommunityRoleDto } from '@/lib/api';
 
 /** All grantable permissions with Chinese labels + grouping, mirrors @social/types. */
-const PERMISSION_GROUPS: { title: string; items: { key: string; label: string; hint?: string }[] }[] = [
+const PERMISSION_GROUPS: {
+  title: string;
+  items: { key: string; label: string; hint?: string }[];
+}[] = [
   {
     title: '通用',
     items: [
@@ -79,7 +82,10 @@ export function RolesView({ community }: { community: CommunityDto }) {
     }
   }
 
-  async function patchRole(roleId: string, patch: { name?: string; color?: string | null; permissions?: string[] }) {
+  async function patchRole(
+    roleId: string,
+    patch: { name?: string; color?: string | null; permissions?: string[] },
+  ) {
     try {
       const updated = await api.updateRole(community.slug, roleId, patch);
       setRoles((prev) => prev.map((r) => (r.id === roleId ? updated : r)));
@@ -143,7 +149,9 @@ export function RolesView({ community }: { community: CommunityDto }) {
         <Shield className="h-5 w-5 text-primary" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[17px] font-bold leading-tight">身份组</h1>
-          <p className="truncate text-xs text-muted-foreground">{community.name} · 用身份组管理权限与外观</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {community.name} · 用身份组管理权限与外观
+          </p>
         </div>
         {canManage && (
           <button
@@ -151,13 +159,21 @@ export function RolesView({ community }: { community: CommunityDto }) {
             disabled={creating}
             className="flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-50"
           >
-            {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+            {creating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" />
+            )}
             新建
           </button>
         )}
       </header>
 
-      {error && <p className="border-b border-border bg-destructive/10 px-5 py-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <p className="border-b border-border bg-destructive/10 px-5 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
@@ -215,7 +231,9 @@ export function RolesView({ community }: { community: CommunityDto }) {
           {/* Role editor */}
           <section className="min-w-0 flex-1 overflow-y-auto p-5">
             {!selected ? (
-              <p className="py-10 text-center text-sm text-muted-foreground">选择一个身份组进行编辑</p>
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                选择一个身份组进行编辑
+              </p>
             ) : (
               <RoleEditor
                 key={selected.id}
@@ -280,14 +298,17 @@ function RoleEditor({
 
       {role.isDefault && (
         <p className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-          这是默认的 <span className="font-semibold">@everyone</span> 身份组，应用于所有成员，不可删除或重命名。
+          这是默认的 <span className="font-semibold">@everyone</span>{' '}
+          身份组，应用于所有成员，不可删除或重命名。
         </p>
       )}
 
       <div className="space-y-5">
         {PERMISSION_GROUPS.map((group) => (
           <div key={group.title}>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.title}</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {group.title}
+            </p>
             <div className="space-y-1">
               {group.items.map((perm) => {
                 const checked = role.permissions.includes(perm.key);
@@ -302,7 +323,9 @@ function RoleEditor({
                   >
                     <span className="min-w-0">
                       <span className="block text-sm">{perm.label}</span>
-                      {perm.hint && <span className="block text-xs text-muted-foreground">{perm.hint}</span>}
+                      {perm.hint && (
+                        <span className="block text-xs text-muted-foreground">{perm.hint}</span>
+                      )}
                     </span>
                     <input
                       type="checkbox"
