@@ -9,7 +9,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { DB, type DbClient } from '../db/db.module';
 import { generateActorKeyPair } from '../crypto/keys';
 import { actorUris } from '../federation/uris';
-import type { LoginDto, RefreshDto, RegisterDto } from './dto';
+import type { LoginDto, RegisterDto } from './dto';
 
 type Account = typeof schema.accounts.$inferSelect;
 type Actor = typeof schema.actors.$inferSelect;
@@ -96,8 +96,8 @@ export class AuthService {
     return this.issueSession(account, actor!);
   }
 
-  async refresh(dto: RefreshDto) {
-    const tokenHash = createHash('sha256').update(dto.refreshToken).digest('hex');
+  async refresh(refreshToken: string) {
+    const tokenHash = createHash('sha256').update(refreshToken).digest('hex');
     const [session] = await this.db
       .select()
       .from(schema.sessions)

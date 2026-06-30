@@ -87,7 +87,9 @@ export class DmService {
     const id = uuidv7();
     const createdAt = new Date();
     const content = dto.content.trim();
-    await this.db.insert(schema.dmMessages).values({ id, threadId, senderActorId: meActorId, content, createdAt });
+    await this.db
+      .insert(schema.dmMessages)
+      .values({ id, threadId, senderActorId: meActorId, content, createdAt });
     await this.db
       .update(schema.dmThreads)
       .set({ lastMessageAt: createdAt })

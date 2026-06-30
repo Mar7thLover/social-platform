@@ -126,14 +126,21 @@ export function SettingsView() {
             onClick={() => headerInput.current?.click()}
             className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-black/70"
           >
-            {uploading === 'header' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            {uploading === 'header' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ImagePlus className="h-4 w-4" />
+            )}
             更换头图
           </button>
         </div>
 
         {/* Avatar with edit */}
         <div className="-mt-10 px-1">
-          <button onClick={() => avatarInput.current?.click()} className="group relative inline-block">
+          <button
+            onClick={() => avatarInput.current?.click()}
+            className="group relative inline-block"
+          >
             <Avatar
               seed={user.actor.handle}
               name={name}
@@ -141,13 +148,29 @@ export function SettingsView() {
               className="h-24 w-24 text-3xl ring-4 ring-card"
             />
             <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {uploading === 'avatar' ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+              {uploading === 'avatar' ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <ImagePlus className="h-5 w-5" />
+              )}
             </span>
           </button>
         </div>
 
-        <input ref={avatarInput} type="file" accept="image/*" hidden onChange={(e) => void upload('avatar', e.target.files?.[0])} />
-        <input ref={headerInput} type="file" accept="image/*" hidden onChange={(e) => void upload('header', e.target.files?.[0])} />
+        <input
+          ref={avatarInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => void upload('avatar', e.target.files?.[0])}
+        />
+        <input
+          ref={headerInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => void upload('header', e.target.files?.[0])}
+        />
 
         <div className="mt-6 space-y-5">
           <label className="block">
@@ -216,7 +239,9 @@ export function SettingsView() {
           <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
             <Palette className="h-4 w-4 text-primary" /> 外观
           </h2>
-          <p className="mb-3 text-xs text-muted-foreground">主题与强调色立即生效，并保存在本设备。</p>
+          <p className="mb-3 text-xs text-muted-foreground">
+            主题与强调色立即生效，并保存在本设备。
+          </p>
 
           <div className="inline-flex rounded-xl border border-border bg-background p-1">
             {(['light', 'dark'] as const).map((t) => (
@@ -259,7 +284,9 @@ export function SettingsView() {
           <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
             <Smile className="h-4 w-4 text-primary" /> 自定义表情
           </h2>
-          <p className="mb-3 text-xs text-muted-foreground">上传图片并起一个 :标识:，即可在反应里使用（实例共享）。</p>
+          <p className="mb-3 text-xs text-muted-foreground">
+            上传图片并起一个 :标识:，即可在反应里使用（实例共享）。
+          </p>
 
           <div className="flex items-center gap-2">
             <div className="flex items-center rounded-xl border border-input bg-background px-2">
@@ -273,13 +300,23 @@ export function SettingsView() {
               />
               <span className="text-sm text-muted-foreground">:</span>
             </div>
-            <input ref={emojiInput} type="file" accept="image/*" hidden onChange={(e) => void addEmoji(e.target.files?.[0])} />
+            <input
+              ref={emojiInput}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => void addEmoji(e.target.files?.[0])}
+            />
             <button
               onClick={() => emojiInput.current?.click()}
               disabled={emBusy || !emShortcode.trim()}
               className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-40"
             >
-              {emBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+              {emBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ImagePlus className="h-4 w-4" />
+              )}
               选图上传
             </button>
           </div>
@@ -288,7 +325,11 @@ export function SettingsView() {
           {emojis.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {emojis.map((ce) => (
-                <span key={ce.id} title={`:${ce.shortcode}:`} className="flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1">
+                <span
+                  key={ce.id}
+                  title={`:${ce.shortcode}:`}
+                  className="flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1"
+                >
                   <img src={ce.url} alt={ce.shortcode} className="h-5 w-5 object-contain" />
                   <span className="text-xs text-muted-foreground">:{ce.shortcode}:</span>
                 </span>
@@ -326,7 +367,11 @@ export function SettingsView() {
               disabled={stBusy || !stName.trim()}
               className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-40"
             >
-              {stBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+              {stBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ImagePlus className="h-4 w-4" />
+              )}
               选图上传
             </button>
           </div>

@@ -1,0 +1,121 @@
+# App-layer services (identity / api / realtime). Combine with
+# infra/docker-compose.yml for a fully containerized, self-hosted stack:
+#
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.apps.yml up -d --build
+#
+# For day-to-day development, prefer `pnpm infra:up` (just the infra deps)
+# plus `pnpm dev` (Turborepo, with hot reload) instead of rebuilding images on
+# every change. This file is for production-like, fully containerized runs.
+#
+# The web app is intentionally not included here — see "部署说明" in the
+# README (it's meant to deploy to Vercel; self-hosting it is possible but not
+# covered by this compose file).
+#
+# There is no API gateway/BFF service — the web app talks directly to
+# identity/api/realtime. See ADR 0004 (docs/adr/0004-defer-api-gateway.md).
+name: social-platform
+
+x-app-env: &app-env
+  env_file:
+    - ../.env
+  environment:
+    # Override the *_URL defaults from .env.example (which point at
+    # `localhost`, correct for the host machine, not for containers on the
+    # compose network) to the in-network service names from
+    # infra/docker-compose.yml.
+    DATABASE_URL: postgres://${POSTGRES_USER:-social}:${POSTGRES_PASSWORD:-social}@postgres:5432/${POSTGRES_DB:-social}
+    REDIS_URL: redis://redis:6379
+    S3_ENDPOINT: http://minio:9000
+    MEILI_HOST: http://meilisearch:7700
+
+services:
+  # One-shot: applies pending Drizzle migrations, then exits. Run before (or
+  # alongside, via depends_on) the services that need the schema in place.
+  migrate:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: services/identity/Dockerfile
+    command: ['node', 'packages/db/dist/migrate.js']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  identity:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: services/identity/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '${IDENTITY_PORT:-4001}:4001'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4001/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '${API_PORT:-4002}:4002'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4002/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  realtime:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: services/realtime/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '${REALTIME_PORT:-4003}:4003'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4003/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      redis:
+        condition: service_healthy

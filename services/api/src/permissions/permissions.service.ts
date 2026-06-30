@@ -1,10 +1,6 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, or, schema } from '@social/db';
-import {
-  type CommunityPermission,
-  hasPermission,
-  resolvePermissions,
-} from '@social/types';
+import { type CommunityPermission, hasPermission, resolvePermissions } from '@social/types';
 import { DB, type DbClient } from '../db/db.module';
 
 /**

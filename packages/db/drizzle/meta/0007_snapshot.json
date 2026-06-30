@@ -378,12 +378,8 @@
           "name": "accounts_actor_id_actors_id_fk",
           "tableFrom": "accounts",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -487,12 +483,8 @@
           "name": "sessions_account_id_accounts_id_fk",
           "tableFrom": "sessions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -625,12 +617,8 @@
           "name": "channels_community_id_communities_id_fk",
           "tableFrom": "channels",
           "tableTo": "communities",
-          "columnsFrom": [
-            "community_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["community_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -798,12 +786,8 @@
           "name": "communities_actor_id_actors_id_fk",
           "tableFrom": "communities",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -811,12 +795,8 @@
           "name": "communities_owner_actor_id_actors_id_fk",
           "tableFrom": "communities",
           "tableTo": "actors",
-          "columnsFrom": [
-            "owner_actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -913,12 +893,8 @@
           "name": "member_roles_community_id_communities_id_fk",
           "tableFrom": "member_roles",
           "tableTo": "communities",
-          "columnsFrom": [
-            "community_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["community_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -926,12 +902,8 @@
           "name": "member_roles_role_id_roles_id_fk",
           "tableFrom": "member_roles",
           "tableTo": "roles",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -939,12 +911,8 @@
           "name": "member_roles_actor_id_actors_id_fk",
           "tableFrom": "member_roles",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1058,12 +1026,8 @@
           "name": "roles_community_id_communities_id_fk",
           "tableFrom": "roles",
           "tableTo": "communities",
-          "columnsFrom": [
-            "community_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["community_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1162,12 +1126,8 @@
           "name": "follows_follower_id_actors_id_fk",
           "tableFrom": "follows",
           "tableTo": "actors",
-          "columnsFrom": [
-            "follower_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["follower_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1175,12 +1135,8 @@
           "name": "follows_followee_id_actors_id_fk",
           "tableFrom": "follows",
           "tableTo": "actors",
-          "columnsFrom": [
-            "followee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["followee_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1296,12 +1252,8 @@
           "name": "memberships_community_id_communities_id_fk",
           "tableFrom": "memberships",
           "tableTo": "communities",
-          "columnsFrom": [
-            "community_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["community_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1309,12 +1261,8 @@
           "name": "memberships_actor_id_actors_id_fk",
           "tableFrom": "memberships",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1384,12 +1332,8 @@
           "name": "bookmarks_account_id_accounts_id_fk",
           "tableFrom": "bookmarks",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1397,12 +1341,8 @@
           "name": "bookmarks_post_id_posts_id_fk",
           "tableFrom": "bookmarks",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1561,12 +1501,8 @@
           "name": "media_attachments_actor_id_actors_id_fk",
           "tableFrom": "media_attachments",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1574,12 +1510,8 @@
           "name": "media_attachments_post_id_posts_id_fk",
           "tableFrom": "media_attachments",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1897,12 +1829,8 @@
           "name": "posts_actor_id_actors_id_fk",
           "tableFrom": "posts",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1910,12 +1838,8 @@
           "name": "posts_community_id_communities_id_fk",
           "tableFrom": "posts",
           "tableTo": "communities",
-          "columnsFrom": [
-            "community_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["community_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1923,12 +1847,8 @@
           "name": "posts_channel_id_channels_id_fk",
           "tableFrom": "posts",
           "tableTo": "channels",
-          "columnsFrom": [
-            "channel_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["channel_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1936,12 +1856,8 @@
           "name": "posts_in_reply_to_id_posts_id_fk",
           "tableFrom": "posts",
           "tableTo": "posts",
-          "columnsFrom": [
-            "in_reply_to_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["in_reply_to_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1949,12 +1865,8 @@
           "name": "posts_root_id_posts_id_fk",
           "tableFrom": "posts",
           "tableTo": "posts",
-          "columnsFrom": [
-            "root_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["root_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1962,12 +1874,8 @@
           "name": "posts_repost_of_id_posts_id_fk",
           "tableFrom": "posts",
           "tableTo": "posts",
-          "columnsFrom": [
-            "repost_of_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["repost_of_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1975,12 +1883,8 @@
           "name": "posts_quote_of_id_posts_id_fk",
           "tableFrom": "posts",
           "tableTo": "posts",
-          "columnsFrom": [
-            "quote_of_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quote_of_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2084,12 +1988,8 @@
           "name": "reactions_actor_id_actors_id_fk",
           "tableFrom": "reactions",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2097,12 +1997,8 @@
           "name": "reactions_post_id_posts_id_fk",
           "tableFrom": "reactions",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2190,12 +2086,8 @@
           "name": "chat_messages_channel_id_channels_id_fk",
           "tableFrom": "chat_messages",
           "tableTo": "channels",
-          "columnsFrom": [
-            "channel_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["channel_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2203,12 +2095,8 @@
           "name": "chat_messages_actor_id_actors_id_fk",
           "tableFrom": "chat_messages",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2284,12 +2172,8 @@
           "name": "dm_messages_thread_id_dm_threads_id_fk",
           "tableFrom": "dm_messages",
           "tableTo": "dm_threads",
-          "columnsFrom": [
-            "thread_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["thread_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2297,12 +2181,8 @@
           "name": "dm_messages_sender_actor_id_actors_id_fk",
           "tableFrom": "dm_messages",
           "tableTo": "actors",
-          "columnsFrom": [
-            "sender_actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sender_actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2378,12 +2258,8 @@
           "name": "dm_threads_actor_a_id_actors_id_fk",
           "tableFrom": "dm_threads",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_a_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_a_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2391,12 +2267,8 @@
           "name": "dm_threads_actor_b_id_actors_id_fk",
           "tableFrom": "dm_threads",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_b_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_b_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2472,12 +2344,8 @@
           "name": "custom_emojis_created_by_actor_id_actors_id_fk",
           "tableFrom": "custom_emojis",
           "tableTo": "actors",
-          "columnsFrom": [
-            "created_by_actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2547,12 +2415,8 @@
           "name": "check_ins_actor_id_actors_id_fk",
           "tableFrom": "check_ins",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2606,12 +2470,8 @@
           "name": "stickers_created_by_actor_id_actors_id_fk",
           "tableFrom": "stickers",
           "tableTo": "actors",
-          "columnsFrom": [
-            "created_by_actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2755,12 +2615,8 @@
           "name": "activities_actor_id_actors_id_fk",
           "tableFrom": "activities",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2942,12 +2798,8 @@
           "name": "notifications_account_id_accounts_id_fk",
           "tableFrom": "notifications",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2955,12 +2807,8 @@
           "name": "notifications_actor_id_actors_id_fk",
           "tableFrom": "notifications",
           "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2968,12 +2816,8 @@
           "name": "notifications_post_id_posts_id_fk",
           "tableFrom": "notifications",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2989,11 +2833,7 @@
     "public.account_role": {
       "name": "account_role",
       "schema": "public",
-      "values": [
-        "user",
-        "moderator",
-        "admin"
-      ]
+      "values": ["user", "moderator", "admin"]
     },
     "public.activity_type": {
       "name": "activity_type",
@@ -3016,87 +2856,47 @@
     "public.actor_type": {
       "name": "actor_type",
       "schema": "public",
-      "values": [
-        "person",
-        "community",
-        "service"
-      ]
+      "values": ["person", "community", "service"]
     },
     "public.channel_type": {
       "name": "channel_type",
       "schema": "public",
-      "values": [
-        "feed",
-        "chat",
-        "blog",
-        "media",
-        "forum",
-        "video"
-      ]
+      "values": ["feed", "chat", "blog", "media", "forum", "video"]
     },
     "public.community_visibility": {
       "name": "community_visibility",
       "schema": "public",
-      "values": [
-        "public",
-        "restricted",
-        "private"
-      ]
+      "values": ["public", "restricted", "private"]
     },
     "public.content_format": {
       "name": "content_format",
       "schema": "public",
-      "values": [
-        "plain",
-        "markdown"
-      ]
+      "values": ["plain", "markdown"]
     },
     "public.follow_state": {
       "name": "follow_state",
       "schema": "public",
-      "values": [
-        "pending",
-        "accepted"
-      ]
+      "values": ["pending", "accepted"]
     },
     "public.join_policy": {
       "name": "join_policy",
       "schema": "public",
-      "values": [
-        "open",
-        "request",
-        "invite"
-      ]
+      "values": ["open", "request", "invite"]
     },
     "public.media_type": {
       "name": "media_type",
       "schema": "public",
-      "values": [
-        "image",
-        "video",
-        "audio",
-        "file"
-      ]
+      "values": ["image", "video", "audio", "file"]
     },
     "public.membership_role": {
       "name": "membership_role",
       "schema": "public",
-      "values": [
-        "owner",
-        "admin",
-        "moderator",
-        "member"
-      ]
+      "values": ["owner", "admin", "moderator", "member"]
     },
     "public.membership_status": {
       "name": "membership_status",
       "schema": "public",
-      "values": [
-        "active",
-        "pending",
-        "banned",
-        "left"
-      ]
+      "values": ["active", "pending", "banned", "left"]
     },
     "public.notification_type": {
       "name": "notification_type",
@@ -3115,22 +2915,12 @@
     "public.post_type": {
       "name": "post_type",
       "schema": "public",
-      "values": [
-        "note",
-        "article"
-      ]
+      "values": ["note", "article"]
     },
     "public.visibility": {
       "name": "visibility",
       "schema": "public",
-      "values": [
-        "public",
-        "unlisted",
-        "followers",
-        "community",
-        "channel",
-        "direct"
-      ]
+      "values": ["public", "unlisted", "followers", "community", "channel", "direct"]
     }
   },
   "schemas": {},

@@ -156,7 +156,12 @@ export function MentionTextarea({
                       i === activeIdx ? 'bg-primary/10' : ''
                     }`}
                   >
-                    <Avatar seed={a.handle} name={a.displayName ?? a.username} src={a.avatarUrl} className="h-7 w-7 text-xs" />
+                    <Avatar
+                      seed={a.handle}
+                      name={a.displayName ?? a.username}
+                      src={a.avatarUrl}
+                      className="h-7 w-7 text-xs"
+                    />
                     <span className="min-w-0 truncate">
                       <span className="font-medium">{a.displayName ?? a.username}</span>
                       <span className="ml-1 text-muted-foreground">@{a.username}</span>

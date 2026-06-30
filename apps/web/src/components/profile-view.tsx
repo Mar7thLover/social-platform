@@ -44,7 +44,10 @@ export function ProfileView({
     setPinned(pin.items);
     setMediaLoaded(false);
     setMedia([]);
-    api.getActivity(username).then((a) => setActivity(a.items)).catch(() => {});
+    api
+      .getActivity(username)
+      .then((a) => setActivity(a.items))
+      .catch(() => {});
   }, [username]);
 
   useEffect(() => {
@@ -104,7 +107,9 @@ export function ProfileView({
                 followPending: false,
                 actor: {
                   ...p.actor,
-                  followersCount: wasFollowing ? p.actor.followersCount - 1 : p.actor.followersCount,
+                  followersCount: wasFollowing
+                    ? p.actor.followersCount - 1
+                    : p.actor.followersCount,
                 },
               }
             : p,
@@ -119,7 +124,9 @@ export function ProfileView({
                 followPending: res.state === 'pending',
                 actor: {
                   ...p.actor,
-                  followersCount: res.following ? p.actor.followersCount + 1 : p.actor.followersCount,
+                  followersCount: res.following
+                    ? p.actor.followersCount + 1
+                    : p.actor.followersCount,
                 },
               }
             : p,
@@ -244,7 +251,9 @@ export function ProfileView({
         </div>
 
         {a.summary && (
-          <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{a.summary}</p>
+          <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed">
+            {a.summary}
+          </p>
         )}
 
         {a.createdAt && (
@@ -324,8 +333,12 @@ export function ProfileView({
           </div>
           {a.summary && (
             <div className="rounded-2xl border border-border p-4">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">简介</p>
-              <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{a.summary}</p>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                简介
+              </p>
+              <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
+                {a.summary}
+              </p>
             </div>
           )}
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -354,7 +367,9 @@ function TabBtn({
       }`}
     >
       {children}
-      {active && <span className="absolute bottom-0 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-primary" />}
+      {active && (
+        <span className="absolute bottom-0 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-primary" />
+      )}
     </button>
   );
 }
@@ -375,7 +390,12 @@ function MediaGrid({ posts, onOpenPost }: { posts: PostDto[]; onOpenPost?: (id: 
           {m.type === 'video' ? (
             <video src={m.url} className="h-full w-full bg-black object-cover" />
           ) : (
-            <img src={m.url} alt={m.altText ?? ''} loading="lazy" className="h-full w-full object-cover transition-transform hover:scale-105" />
+            <img
+              src={m.url}
+              alt={m.altText ?? ''}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform hover:scale-105"
+            />
           )}
         </button>
       ))}

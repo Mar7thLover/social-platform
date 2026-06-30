@@ -58,7 +58,9 @@ export function PostCard({
 
   async function toggleRepost() {
     try {
-      const updated = subject.reposted ? await api.unrepost(subject.id) : await api.repost(subject.id);
+      const updated = subject.reposted
+        ? await api.unrepost(subject.id)
+        : await api.repost(subject.id);
       onUpdated?.(isRepost ? { ...post, repostOf: updated } : updated);
     } catch (e) {
       toast.error(errorMessage(e, '操作失败'));
@@ -87,7 +89,12 @@ export function PostCard({
       )}
       <div className="flex gap-3">
         <Link href={profileHref} className="transition-opacity hover:opacity-80">
-          <Avatar seed={author.handle} name={name} src={author.avatarUrl} className="h-11 w-11 text-base" />
+          <Avatar
+            seed={author.handle}
+            name={name}
+            src={author.avatarUrl}
+            className="h-11 w-11 text-base"
+          />
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -131,8 +138,9 @@ export function PostCard({
             dangerouslySetInnerHTML={{ __html: subject.contentHtml ?? '' }}
           />
 
-          {subject.media.length === 1 && subject.media[0] && (
-            subject.media[0].type === 'video' ? (
+          {subject.media.length === 1 &&
+            subject.media[0] &&
+            (subject.media[0].type === 'video' ? (
               <video
                 src={subject.media[0].url}
                 controls
@@ -152,15 +160,25 @@ export function PostCard({
                 }
                 className="mt-3 max-h-[32rem] w-auto max-w-full rounded-xl border border-border bg-secondary/40"
               />
-            )
-          )}
+            ))}
           {subject.media.length > 1 && (
             <div className="mt-3 grid grid-cols-2 gap-1.5 overflow-hidden rounded-xl border border-border">
               {subject.media.map((m) =>
                 m.type === 'video' ? (
-                  <video key={m.id} src={m.url} controls className="h-44 w-full bg-black object-cover" />
+                  <video
+                    key={m.id}
+                    src={m.url}
+                    controls
+                    className="h-44 w-full bg-black object-cover"
+                  />
                 ) : (
-                  <img key={m.id} src={m.url} alt={m.altText ?? ''} loading="lazy" className="h-44 w-full bg-secondary/40 object-cover" />
+                  <img
+                    key={m.id}
+                    src={m.url}
+                    alt={m.altText ?? ''}
+                    loading="lazy"
+                    className="h-44 w-full bg-secondary/40 object-cover"
+                  />
                 ),
               )}
             </div>
@@ -213,7 +231,11 @@ export function PostCard({
                     : 'border-border hover:bg-foreground/5 hover:text-foreground'
                 }`}
               >
-                <EmojiLabel emoji={g.emoji} map={emojiMap} className="inline-block h-[16px] w-[16px] object-contain align-text-bottom" />
+                <EmojiLabel
+                  emoji={g.emoji}
+                  map={emojiMap}
+                  className="inline-block h-[16px] w-[16px] object-contain align-text-bottom"
+                />
                 <span className="text-xs font-semibold">{g.count}</span>
               </button>
             ))}
@@ -240,7 +262,11 @@ function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
       </button>
       {open && (
         <>
-          <button aria-label="关闭" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <button
+            aria-label="关闭"
+            className="fixed inset-0 z-40 cursor-default"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute bottom-9 left-0 z-50 max-h-72 w-60 overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-2xl shadow-black/30">
             <div className="flex flex-wrap gap-1">
               {QUICK_EMOJIS.map((e) => (
@@ -329,7 +355,11 @@ function PostMenu({
       </button>
       {open && (
         <>
-          <button aria-label="关闭" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <button
+            aria-label="关闭"
+            className="fixed inset-0 z-40 cursor-default"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute right-0 z-50 mt-1 w-36 rounded-xl border border-border bg-popover p-1 shadow-2xl shadow-black/30">
             {onUpdated && (
               <button
@@ -353,4 +383,3 @@ function PostMenu({
     </div>
   );
 }
-

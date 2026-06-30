@@ -16,7 +16,10 @@ import { generateActorKeyPair } from '../common/keys';
 import { serializeActor, serializeChannel, serializeCommunity } from '../common/serializers';
 import { communityActorUris } from '../common/uris';
 import { DB, type DbClient } from '../db/db.module';
-import { type CreatedNotification, NotificationsService } from '../notifications/notifications.service';
+import {
+  type CreatedNotification,
+  NotificationsService,
+} from '../notifications/notifications.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { SearchService } from '../search/search.service';
 import type {
@@ -519,7 +522,9 @@ export class CommunitiesService {
     await this.permissions.assert(community.id, currentActorId, 'MANAGE_CHANNELS');
     const channel = await this.findChannelRow(community.id, channelId);
     if (channel.isDefault) {
-      throw new BadRequestException('cannot delete the default channel — set another default first');
+      throw new BadRequestException(
+        'cannot delete the default channel — set another default first',
+      );
     }
     const countRows = await this.db
       .select({ count: sql<number>`count(*)::int` })
@@ -542,10 +547,7 @@ export class CommunitiesService {
         .update(schema.channels)
         .set({ isDefault: false })
         .where(
-          and(
-            eq(schema.channels.communityId, community.id),
-            eq(schema.channels.isDefault, true),
-          ),
+          and(eq(schema.channels.communityId, community.id), eq(schema.channels.isDefault, true)),
         );
       await tx
         .update(schema.channels)

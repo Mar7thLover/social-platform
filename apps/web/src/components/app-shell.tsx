@@ -54,7 +54,11 @@ export function AppShell() {
   useEffect(() => {
     const route = parsePathname(pathname);
     const prevRoute = parsePathname(prevPathnameRef.current);
-    if (route.view === 'post' && prevRoute.view !== 'post' && prevPathnameRef.current !== pathname) {
+    if (
+      route.view === 'post' &&
+      prevRoute.view !== 'post' &&
+      prevPathnameRef.current !== pathname
+    ) {
       postReturnRef.current = prevRoute;
     }
     prevPathnameRef.current = pathname;
@@ -87,10 +91,18 @@ export function AppShell() {
   useEffect(() => {
     const route = parsePathname(pathname);
     let extra: string | undefined;
-    if (selection.kind === 'community' || selection.kind === 'members' || selection.kind === 'roles' || selection.kind === 'serverSettings') {
+    if (
+      selection.kind === 'community' ||
+      selection.kind === 'members' ||
+      selection.kind === 'roles' ||
+      selection.kind === 'serverSettings'
+    ) {
       extra = selection.community.name;
     } else if (selection.kind === 'profile') {
-      extra = user?.actor.username === selection.username ? user?.actor.displayName ?? undefined : undefined;
+      extra =
+        user?.actor.username === selection.username
+          ? (user?.actor.displayName ?? undefined)
+          : undefined;
     }
     document.title = `${routeTitle(route, extra)} · Social`;
   }, [pathname, selection, user]);
@@ -250,7 +262,9 @@ export function AppShell() {
       const c = await api.getCommunity(slug);
       setCommunities((prev) => prev.map((x) => (x.slug === slug ? c : x)));
       setSelection((cur) =>
-        'community' in cur && cur.community.slug === slug ? { ...cur, community: c } as AppSelection : cur,
+        'community' in cur && cur.community.slug === slug
+          ? ({ ...cur, community: c } as AppSelection)
+          : cur,
       );
     } catch {
       /* ignore */
@@ -393,11 +407,7 @@ export function AppShell() {
   ) : selection.kind === 'settings' ? (
     <SettingsView />
   ) : selection.kind === 'dm' ? (
-    <DmView
-      threadId={selection.threadId}
-      onSelectThread={selectDm}
-      onOpenProfile={selectProfile}
-    />
+    <DmView threadId={selection.threadId} onSelectThread={selectDm} onOpenProfile={selectProfile} />
   ) : selection.kind === 'post' ? (
     <PostDetailView
       postId={selection.postId}

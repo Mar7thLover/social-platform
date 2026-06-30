@@ -121,14 +121,24 @@ export function ChatView({ channel, community }: { channel: ChannelDto; communit
             const sticker = parseSticker(m.content);
             return (
               <div key={m.id} className="flex gap-3">
-                <Avatar seed={m.author.handle} name={name} src={m.author.avatarUrl} className="h-9 w-9 text-sm" />
+                <Avatar
+                  seed={m.author.handle}
+                  name={name}
+                  src={m.author.avatarUrl}
+                  className="h-9 w-9 text-sm"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
                     <span className="text-sm font-semibold">{name}</span>
                     <span className="text-xs text-muted-foreground">{clockTime(m.createdAt)}</span>
                   </div>
                   {sticker ? (
-                    <img src={sticker} alt="贴纸" loading="lazy" className="mt-1 h-32 w-32 object-contain" />
+                    <img
+                      src={sticker}
+                      alt="贴纸"
+                      loading="lazy"
+                      className="mt-1 h-32 w-32 object-contain"
+                    />
                   ) : (
                     <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
                       <MentionText text={m.content} />

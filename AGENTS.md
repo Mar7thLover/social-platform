@@ -10,10 +10,11 @@ This is a **pnpm 9 + Turborepo monorepo** (TypeScript) for a federated social pl
 - `services/identity` — auth/accounts/social graph (NestJS), port **4001**.
 - `services/api` — modular monolith (communities/content/timeline/notifications/chat/dm/media/search), port **4002**.
 - `services/realtime` — socket.io gateway, port **4003** (needed for live updates).
-- `services/gateway` — BFF skeleton, port **4000** (optional; not wired into the web app).
 - Infra (Docker): Postgres+pgvector (5432), Redis (6379), MinIO (9000/9001), Meilisearch (7700). Meilisearch is optional (search degrades gracefully); the others are required for full E2E.
 
-Health checks: `curl http://localhost:400{0,1,2,3}/api/health`. Web: `http://localhost:3000`.
+Health checks: `curl http://localhost:400{1,2,3}/api/health`. Web: `http://localhost:3000`.
+
+Note: `services/gateway` (a BFF skeleton) was removed — see ADR 0004 (`docs/adr/0004-defer-api-gateway.md`). The web app talks directly to identity/api/realtime.
 
 ### Startup sequence (each session)
 
@@ -33,6 +34,6 @@ Health checks: `curl http://localhost:400{0,1,2,3}/api/health`. Web: `http://loc
 
 ### Gotchas
 
-- **Use dev mode, not the web production build.** `pnpm build` builds all backend packages fine, but `apps/web` fails its production build during static prerender of `/404` with `<Html> should not be imported outside of pages/_document` (a pre-existing Next.js issue). It does **not** affect `pnpm dev`.
+- **Use dev mode, not the web production build.** `pnpm build` builds all backend packages fine; `apps/web` forces `NODE_ENV=production` during `next build` (the build script sets this explicitly) so turbo/dev shells that export `NODE_ENV=development` do not break prerender. If you still hit `<Html> should not be imported outside of pages/_document`, check that `apps/web` `build` script includes `NODE_ENV=production`.
 - `pnpm lint` and `pnpm typecheck` pass across all 11 packages.
 - The NestJS services load env from `../../.env` (repo root), so the root `.env` is the single source of truth for both infra and services.

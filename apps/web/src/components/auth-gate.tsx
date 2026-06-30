@@ -50,12 +50,34 @@ export function AuthGate() {
         <form onSubmit={onSubmit} className="space-y-3">
           {mode === 'register' && (
             <>
-              <Field label="用户名" value={username} onChange={setUsername} placeholder="字母数字下划线" />
-              <Field label="昵称（可选）" value={displayName} onChange={setDisplayName} placeholder="显示名" />
+              <Field
+                label="用户名"
+                value={username}
+                onChange={setUsername}
+                placeholder="字母数字下划线"
+              />
+              <Field
+                label="昵称（可选）"
+                value={displayName}
+                onChange={setDisplayName}
+                placeholder="显示名"
+              />
             </>
           )}
-          <Field label="邮箱" type="email" value={email} onChange={setEmail} placeholder="you@example.com" />
-          <Field label="密码" type="password" value={password} onChange={setPassword} placeholder="至少 8 位" />
+          <Field
+            label="邮箱"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="you@example.com"
+          />
+          <Field
+            label="密码"
+            type="password"
+            value={password}
+            onChange={setPassword}
+            placeholder="至少 8 位"
+          />
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 

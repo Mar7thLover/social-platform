@@ -64,7 +64,11 @@ export function SearchBox({
 
       {open && (
         <>
-          <button aria-label="关闭" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <button
+            aria-label="关闭"
+            className="fixed inset-0 z-40 cursor-default"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute left-0 right-0 z-50 mt-2 max-h-[28rem] overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-2xl shadow-black/30">
             {!hasResults ? (
               <p className="px-2 py-5 text-center text-sm text-muted-foreground">
@@ -81,17 +85,29 @@ export function SearchBox({
                         <button
                           key={a.id}
                           onClick={() =>
-                            pick(() => (isCommunity ? onOpenCommunity(a.username) : onOpenProfile(a.username)))
+                            pick(() =>
+                              isCommunity ? onOpenCommunity(a.username) : onOpenProfile(a.username),
+                            )
                           }
                           className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/5"
                         >
-                          <Avatar seed={a.handle} name={name} src={a.avatarUrl} square={isCommunity} className="h-8 w-8 text-xs" />
+                          <Avatar
+                            seed={a.handle}
+                            name={name}
+                            src={a.avatarUrl}
+                            square={isCommunity}
+                            className="h-8 w-8 text-xs"
+                          />
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-medium">
                               {name}
-                              {isCommunity && <span className="ml-1 text-xs text-muted-foreground">· 社区</span>}
+                              {isCommunity && (
+                                <span className="ml-1 text-xs text-muted-foreground">· 社区</span>
+                              )}
                             </span>
-                            <span className="block truncate text-xs text-muted-foreground">{a.handle}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {a.handle}
+                            </span>
                           </span>
                         </button>
                       );
@@ -127,7 +143,9 @@ export function SearchBox({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mb-1">
-      <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+      <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {title}
+      </p>
       {children}
     </div>
   );

@@ -82,7 +82,11 @@ export function Feed({
     setBusy(true);
     try {
       // onCompose rethrows on failure, so content is preserved for a retry.
-      await onCompose(content, media.map((m) => m.id), visibility);
+      await onCompose(
+        content,
+        media.map((m) => m.id),
+        visibility,
+      );
       setText('');
       setMedia([]);
     } catch (e) {
@@ -107,102 +111,109 @@ export function Feed({
             你在此社区没有发布帖子的权限。
           </p>
         ) : (
-        <div className="flex gap-3">
-          {user && (
-            <Avatar
-              seed={user.actor.handle}
-              name={user.actor.displayName ?? user.actor.username}
-              className="h-10 w-10 text-sm"
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <MentionTextarea
-              value={text}
-              onChange={setText}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              rows={focused || text || media.length ? 3 : 1}
-              placeholder="分享点什么…… 支持 Markdown，输入 @ 提及用户"
-              disabled={!mayCompose}
-              className="w-full resize-none bg-transparent pt-1.5 text-[15px] leading-relaxed outline-none transition-all placeholder:text-muted-foreground"
-            />
-
-            {(media.length > 0 || uploading) && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {media.map((m) => (
-                  <div key={m.id} className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border">
-                    {m.type === 'video' ? (
-                      <video src={m.url} className="h-full w-full bg-black object-cover" />
-                    ) : (
-                      <img src={m.url} alt={m.altText ?? ''} className="h-full w-full object-cover" />
-                    )}
-                    <button
-                      onClick={() => setMedia((prev) => prev.filter((x) => x.id !== m.id))}
-                      className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100"
-                      title="移除"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-                {uploading && (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  </div>
-                )}
-              </div>
+          <div className="flex gap-3">
+            {user && (
+              <Avatar
+                seed={user.actor.handle}
+                name={user.actor.displayName ?? user.actor.username}
+                className="h-10 w-10 text-sm"
+              />
             )}
+            <div className="min-w-0 flex-1">
+              <MentionTextarea
+                value={text}
+                onChange={setText}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                rows={focused || text || media.length ? 3 : 1}
+                placeholder="分享点什么…… 支持 Markdown，输入 @ 提及用户"
+                disabled={!mayCompose}
+                className="w-full resize-none bg-transparent pt-1.5 text-[15px] leading-relaxed outline-none transition-all placeholder:text-muted-foreground"
+              />
 
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={(e) => void onPickFiles(e)}
-            />
-            <input
-              ref={videoInput}
-              type="file"
-              accept="video/*"
-              hidden
-              onChange={(e) => void onPickFiles(e)}
-            />
-            <div className="mt-2 flex items-center justify-between">
-              <div className="-ml-1.5 flex items-center gap-0.5 text-muted-foreground">
-                <ComposerTool
-                  icon={<ImageIcon className="h-[18px] w-[18px]" />}
-                  title="添加图片"
-                  onClick={() => fileInput.current?.click()}
-                  disabled={media.length >= MAX_MEDIA}
-                />
-                <ComposerTool
-                  icon={<Video className="h-[18px] w-[18px]" />}
-                  title="添加视频"
-                  onClick={() => videoInput.current?.click()}
-                  disabled={media.length >= MAX_MEDIA}
-                />
-                <select
-                  value={visibility}
-                  onChange={(e) => setVisibility(e.target.value)}
-                  title="可见性"
-                  className="ml-1 cursor-pointer rounded-full border border-border bg-transparent px-2.5 py-1 text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus:ring-2 focus:ring-ring"
+              {(media.length > 0 || uploading) && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {media.map((m) => (
+                    <div
+                      key={m.id}
+                      className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border"
+                    >
+                      {m.type === 'video' ? (
+                        <video src={m.url} className="h-full w-full bg-black object-cover" />
+                      ) : (
+                        <img
+                          src={m.url}
+                          alt={m.altText ?? ''}
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                      <button
+                        onClick={() => setMedia((prev) => prev.filter((x) => x.id !== m.id))}
+                        className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                        title="移除"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {uploading && (
+                    <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground">
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => void onPickFiles(e)}
+              />
+              <input
+                ref={videoInput}
+                type="file"
+                accept="video/*"
+                hidden
+                onChange={(e) => void onPickFiles(e)}
+              />
+              <div className="mt-2 flex items-center justify-between">
+                <div className="-ml-1.5 flex items-center gap-0.5 text-muted-foreground">
+                  <ComposerTool
+                    icon={<ImageIcon className="h-[18px] w-[18px]" />}
+                    title="添加图片"
+                    onClick={() => fileInput.current?.click()}
+                    disabled={media.length >= MAX_MEDIA}
+                  />
+                  <ComposerTool
+                    icon={<Video className="h-[18px] w-[18px]" />}
+                    title="添加视频"
+                    onClick={() => videoInput.current?.click()}
+                    disabled={media.length >= MAX_MEDIA}
+                  />
+                  <select
+                    value={visibility}
+                    onChange={(e) => setVisibility(e.target.value)}
+                    title="可见性"
+                    className="ml-1 cursor-pointer rounded-full border border-border bg-transparent px-2.5 py-1 text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus:ring-2 focus:ring-ring"
+                  >
+                    <option value="public">🌐 公开</option>
+                    <option value="unlisted">🔉 不列出</option>
+                    <option value="followers">🔒 仅关注者</option>
+                  </select>
+                </div>
+                <button
+                  onClick={() => void submit()}
+                  disabled={busy || uploading || !text.trim()}
+                  className="rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
                 >
-                  <option value="public">🌐 公开</option>
-                  <option value="unlisted">🔉 不列出</option>
-                  <option value="followers">🔒 仅关注者</option>
-                </select>
+                  {busy ? '发布中…' : '发布'}
+                </button>
               </div>
-              <button
-                onClick={() => void submit()}
-                disabled={busy || uploading || !text.trim()}
-                className="rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
-              >
-                {busy ? '发布中…' : '发布'}
-              </button>
             </div>
           </div>
-        </div>
         )}
       </div>
 
@@ -221,7 +232,9 @@ export function Feed({
               <Sparkles className="h-7 w-7" />
             </div>
             <p className="text-sm font-medium">这里还很安静</p>
-            <p className="mt-1 text-sm text-muted-foreground">发一条帖子，或加入更多社区来填满你的时间线。</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              发一条帖子，或加入更多社区来填满你的时间线。
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-border">

@@ -77,19 +77,32 @@ export function ChannelSidebar({
         {!community ? (
           <div className="p-3">
             <nav className="space-y-0.5">
-              <NavItem icon={<Home className="h-[18px] w-[18px]" />} active={selection.kind === 'home'} onClick={onHome}>
+              <NavItem
+                icon={<Home className="h-[18px] w-[18px]" />}
+                active={selection.kind === 'home'}
+                onClick={onHome}
+              >
                 主页
               </NavItem>
-              <NavItem icon={<Compass className="h-[18px] w-[18px]" />} active={selection.kind === 'explore'} onClick={onExplore}>
+              <NavItem
+                icon={<Compass className="h-[18px] w-[18px]" />}
+                active={selection.kind === 'explore'}
+                onClick={onExplore}
+              >
                 探索
               </NavItem>
-              <NavItem icon={<Mail className="h-[18px] w-[18px]" />} active={selection.kind === 'dm'} onClick={onOpenDm}>
+              <NavItem
+                icon={<Mail className="h-[18px] w-[18px]" />}
+                active={selection.kind === 'dm'}
+                onClick={onOpenDm}
+              >
                 私信
               </NavItem>
             </nav>
 
             <div className="mt-5 rounded-xl border border-border bg-background/50 p-3 text-xs leading-relaxed text-muted-foreground">
-              左侧图标栏是你加入的社区，点 <span className="font-semibold text-primary">＋</span> 创建新社区；想发现更多就去
+              左侧图标栏是你加入的社区，点 <span className="font-semibold text-primary">＋</span>{' '}
+              创建新社区；想发现更多就去
               <button onClick={onExplore} className="font-semibold text-primary hover:underline">
                 {' 探索 '}
               </button>
@@ -104,7 +117,13 @@ export function ChannelSidebar({
                 className="flex w-full items-center gap-3 rounded-lg text-left transition-opacity hover:opacity-80"
                 title="查看社区时间线"
               >
-                <Avatar seed={community.id} name={community.name} src={community.iconUrl} square className="h-11 w-11 text-base" />
+                <Avatar
+                  seed={community.id}
+                  name={community.name}
+                  src={community.iconUrl}
+                  square
+                  className="h-11 w-11 text-base"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold leading-tight">{community.name}</p>
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -167,7 +186,8 @@ export function ChannelSidebar({
                       : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
                   }`}
                 >
-                  <Shield className={`h-4 w-4 shrink-0 ${rolesActive ? 'text-primary' : ''}`} /> 身份组
+                  <Shield className={`h-4 w-4 shrink-0 ${rolesActive ? 'text-primary' : ''}`} />{' '}
+                  身份组
                 </button>
               )}
               {canManage && (
@@ -179,7 +199,10 @@ export function ChannelSidebar({
                       : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
                   }`}
                 >
-                  <Settings className={`h-4 w-4 shrink-0 ${settingsActive ? 'text-primary' : ''}`} /> 服务器设置
+                  <Settings
+                    className={`h-4 w-4 shrink-0 ${settingsActive ? 'text-primary' : ''}`}
+                  />{' '}
+                  服务器设置
                 </button>
               )}
 
@@ -209,7 +232,12 @@ export function ChannelSidebar({
         )}
       </div>
 
-      <UserBar user={user} onOpenProfile={onOpenProfile} onOpenDm={onOpenDm} onOpenSettings={onOpenSettings} />
+      <UserBar
+        user={user}
+        onOpenProfile={onOpenProfile}
+        onOpenDm={onOpenDm}
+        onOpenSettings={onOpenSettings}
+      />
     </aside>
   );
 }
@@ -229,7 +257,9 @@ function NavItem({
     <button
       onClick={onClick}
       className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors ${
-        active ? 'bg-primary/15 text-foreground' : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
+        active
+          ? 'bg-primary/15 text-foreground'
+          : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
       }`}
     >
       <span className={active ? 'text-primary' : ''}>{icon}</span>

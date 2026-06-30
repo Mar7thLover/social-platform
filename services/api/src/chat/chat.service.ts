@@ -110,7 +110,8 @@ export class ChatService {
     ];
     if (opts.before) {
       const cursor = new Date(opts.before);
-      if (!Number.isNaN(cursor.getTime())) conditions.push(lt(schema.chatMessages.createdAt, cursor));
+      if (!Number.isNaN(cursor.getTime()))
+        conditions.push(lt(schema.chatMessages.createdAt, cursor));
     }
 
     const rows = await this.db

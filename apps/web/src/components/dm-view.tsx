@@ -22,7 +22,11 @@ export function DmView({
   onOpenProfile: (username: string) => void;
 }) {
   return threadId ? (
-    <ConversationPane threadId={threadId} onBack={() => onSelectThread(undefined)} onOpenProfile={onOpenProfile} />
+    <ConversationPane
+      threadId={threadId}
+      onBack={() => onSelectThread(undefined)}
+      onOpenProfile={onOpenProfile}
+    />
   ) : (
     <ThreadList onOpen={(id) => onSelectThread(id)} />
   );
@@ -82,7 +86,12 @@ function ThreadList({ onOpen }: { onOpen: (id: string) => void }) {
                   onClick={() => onOpen(t.id)}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03]"
                 >
-                  <Avatar seed={t.other.handle} name={name} src={t.other.avatarUrl} className="h-12 w-12 text-base" />
+                  <Avatar
+                    seed={t.other.handle}
+                    name={name}
+                    src={t.other.avatarUrl}
+                    className="h-12 w-12 text-base"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="truncate font-semibold">{name}</span>
@@ -191,7 +200,10 @@ function ConversationPane({
   return (
     <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-3 backdrop-blur-xl">
-        <button onClick={onBack} className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground">
+        <button
+          onClick={onBack}
+          className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+        >
           <ArrowLeft className="h-5 w-5" />
         </button>
         {other && (
@@ -199,7 +211,12 @@ function ConversationPane({
             onClick={() => onOpenProfile(other.username)}
             className="flex min-w-0 items-center gap-2.5 text-left transition-opacity hover:opacity-80"
           >
-            <Avatar seed={other.handle} name={name} src={other.avatarUrl} className="h-9 w-9 text-sm" />
+            <Avatar
+              seed={other.handle}
+              name={name}
+              src={other.avatarUrl}
+              className="h-9 w-9 text-sm"
+            />
             <div className="min-w-0">
               <p className="truncate text-[15px] font-bold leading-tight">{name}</p>
               <p className="truncate text-xs text-muted-foreground">{other.handle}</p>
@@ -214,21 +231,33 @@ function ConversationPane({
             <Loader2 className="h-5 w-5 animate-spin" /> 加载中…
           </div>
         ) : messages.length === 0 ? (
-          <div className="px-4 py-16 text-center text-sm text-muted-foreground">还没有消息，打个招呼吧 👋</div>
+          <div className="px-4 py-16 text-center text-sm text-muted-foreground">
+            还没有消息，打个招呼吧 👋
+          </div>
         ) : (
           messages.map((m) => {
             const author = m.author.displayName ?? m.author.username;
             const sticker = parseSticker(m.content);
             return (
               <div key={m.id} className="flex gap-3">
-                <Avatar seed={m.author.handle} name={author} src={m.author.avatarUrl} className="h-9 w-9 text-sm" />
+                <Avatar
+                  seed={m.author.handle}
+                  name={author}
+                  src={m.author.avatarUrl}
+                  className="h-9 w-9 text-sm"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
                     <span className="text-sm font-semibold">{author}</span>
                     <span className="text-xs text-muted-foreground">{clockTime(m.createdAt)}</span>
                   </div>
                   {sticker ? (
-                    <img src={sticker} alt="贴纸" loading="lazy" className="mt-1 h-32 w-32 object-contain" />
+                    <img
+                      src={sticker}
+                      alt="贴纸"
+                      loading="lazy"
+                      className="mt-1 h-32 w-32 object-contain"
+                    />
                   ) : (
                     <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
                       {m.content}

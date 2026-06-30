@@ -13,7 +13,7 @@
 
 上下文清单：
 
-1. **API Gateway / BFF** — 入口、鉴权校验、路由、限流、聚合（[`services/gateway`](../../services/gateway)）
+1. **API Gateway / BFF** — 入口、鉴权校验、路由、限流、聚合（未来候选边界，骨架已移除，见 [ADR 0004](0004-defer-api-gateway.md)）
 2. **Identity & Accounts** — 用户、认证、资料、密钥对、社交图（[`services/identity`](../../services/identity)）
 3. **Communities** — 社区、频道、成员、角色/权限
 4. **Content / Posts** — 帖子、Markdown 文章、反应、回复、收藏
