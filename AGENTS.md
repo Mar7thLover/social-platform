@@ -33,6 +33,6 @@ Health checks: `curl http://localhost:400{0,1,2,3}/api/health`. Web: `http://loc
 
 ### Gotchas
 
-- **Use dev mode, not the web production build.** `pnpm build` builds all backend packages fine, but `apps/web` fails its production build during static prerender of `/404` with `<Html> should not be imported outside of pages/_document` (a pre-existing Next.js issue). It does **not** affect `pnpm dev`.
+- **Use dev mode, not the web production build.** `pnpm build` builds all backend packages fine; `apps/web` forces `NODE_ENV=production` during `next build` (the build script sets this explicitly) so turbo/dev shells that export `NODE_ENV=development` do not break prerender. If you still hit `<Html> should not be imported outside of pages/_document`, check that `apps/web` `build` script includes `NODE_ENV=production`.
 - `pnpm lint` and `pnpm typecheck` pass across all 11 packages.
 - The NestJS services load env from `../../.env` (repo root), so the root `.env` is the single source of truth for both infra and services.

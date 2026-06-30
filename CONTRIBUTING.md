@@ -40,8 +40,12 @@ pnpm format:check
 
 ```bash
 pnpm test                     # turbo 并行跑各包的 vitest
-node scripts/smoke-profile.mjs  # 示例：个人主页端到端冒烟
+node scripts/smoke-ci.mjs     # 最小端到端冒烟（需 identity + api 运行中）
+pnpm smoke:ci                 # 同上
+node scripts/smoke-profile.mjs  # 示例：个人主页端到端冒烟（需 seed-demo）
 ```
+
+CI 在 `integration.yml` 工作流中自动跑 `smoke-ci`（Docker Postgres + Redis + 构建并启动 identity/api）。
 
 新增业务逻辑时，优先给纯函数和 Service 层补单元测试（参考 `services/identity/src/auth/auth.service.test.ts` 中的 Drizzle stub 模式）。
 

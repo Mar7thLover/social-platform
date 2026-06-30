@@ -21,7 +21,8 @@
     "db:studio": "pnpm --filter @social/db studio",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
-    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f"
+    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
+    "smoke:ci": "node scripts/smoke-ci.mjs"
   },
   "devDependencies": {
     "embedded-postgres": "18.4.0-beta.17",
