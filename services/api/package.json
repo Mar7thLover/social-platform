@@ -23,6 +23,7 @@
     "@social/types": "workspace:*",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "helmet": "^8.2.0",
     "image-size": "^1.2.1",
     "markdown-it": "^14.1.0",
     "meilisearch": "^0.58.0",
