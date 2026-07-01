@@ -11,12 +11,13 @@ import type { DomainEvent } from '@social/types';
  */
 export const DOMAIN_EVENTS_CHANNEL = 'social:domain-events';
 
-function connect(redisUrl: string): Redis {
+function connect(redisUrl: string, label?: string): Redis {
   const client = new Redis(redisUrl, { maxRetriesPerRequest: null });
   // ioredis Redis is an EventEmitter — an unhandled 'error' would crash the
   // process, so always absorb connection errors (the bus is best-effort).
-  client.on('error', () => {
-    /* swallow — reconnection is automatic */
+  // We still log them so persistent failures surface in monitoring.
+  client.on('error', (err: Error) => {
+    console.warn(`[bus${label ? `:${label}` : ''}] Redis connection error: ${err.message}`);
   });
   return client;
 }
@@ -55,7 +56,7 @@ export interface Publisher {
 }
 
 export function createPublisher(redisUrl: string): Publisher {
-  const redis = connect(redisUrl);
+  const redis = connect(redisUrl, 'pub');
   return {
     async publish(event) {
       await redis.publish(DOMAIN_EVENTS_CHANNEL, JSON.stringify(event));
@@ -75,14 +76,16 @@ export interface Subscriber {
 }
 
 export function createSubscriber(redisUrl: string): Subscriber {
-  const redis = connect(redisUrl);
+  const redis = connect(redisUrl, 'sub');
   return {
     async start(handler) {
       redis.on('message', (_channel, payload) => {
         try {
           handler(JSON.parse(payload) as DomainEvent);
-        } catch {
-          /* ignore malformed payloads */
+        } catch (err) {
+          console.warn(
+            `[bus:sub] failed to parse domain event: ${(err as Error).message}`,
+          );
         }
       });
       await redis.subscribe(DOMAIN_EVENTS_CHANNEL);
@@ -103,7 +106,7 @@ export function createRedisPing(redisUrl: string): {
   ping(): Promise<boolean>;
   close(): Promise<void>;
 } {
-  const redis = connect(redisUrl);
+  const redis = connect(redisUrl, 'ping');
   return {
     async ping() {
       return pingWithTimeout(redis);

@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { and, desc, eq, inArray, lt, or, schema, sql } from '@social/db';
@@ -21,6 +22,8 @@ interface PageOpts {
 
 @Injectable()
 export class DmService {
+  private readonly logger = new Logger('DmService');
+
   constructor(
     @Inject(DB) private readonly db: DbClient,
     @Inject(BUS) private readonly bus: Publisher,
@@ -181,8 +184,8 @@ export class DmService {
     };
     try {
       await this.bus.publish(event);
-    } catch {
-      /* best-effort */
+    } catch (err) {
+      this.logger.warn(`DM publish failed (non-fatal): ${(err as Error).message}`);
     }
   }
 
