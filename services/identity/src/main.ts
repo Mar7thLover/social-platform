@@ -20,7 +20,7 @@ async function bootstrap() {
 
   const config = app.get(ConfigService);
   app.enableCors({ origin: parseAllowedOrigins(config.get('CORS_ORIGINS')), credentials: true });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.enableShutdownHooks();
 
   const port = Number(config.get('IDENTITY_PORT') ?? 4001);

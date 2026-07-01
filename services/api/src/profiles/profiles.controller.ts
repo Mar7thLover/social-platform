@@ -47,6 +47,7 @@ export class ProfilesController {
   }
 
   @Get(':username/activity')
+  @UseGuards(OptionalJwtAuthGuard)
   activity(@Param('username') username: string, @Query('days') days?: string) {
     return this.profiles.getActivity(username, Number(days) || 120);
   }
