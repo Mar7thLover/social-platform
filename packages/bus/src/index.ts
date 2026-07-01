@@ -83,9 +83,7 @@ export function createSubscriber(redisUrl: string): Subscriber {
         try {
           handler(JSON.parse(payload) as DomainEvent);
         } catch (err) {
-          console.warn(
-            `[bus:sub] failed to parse domain event: ${(err as Error).message}`,
-          );
+          console.warn(`[bus:sub] failed to parse domain event: ${(err as Error).message}`);
         }
       });
       await redis.subscribe(DOMAIN_EVENTS_CHANNEL);
