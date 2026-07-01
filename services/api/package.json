@@ -20,6 +20,7 @@
     "@nestjs/throttler": "^6.5.0",
     "@social/bus": "workspace:*",
     "@social/db": "workspace:*",
+    "@social/nest-common": "workspace:^",
     "@social/types": "workspace:*",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
