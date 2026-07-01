@@ -59,9 +59,7 @@ describe('postUri', () => {
 
 describe('activityUri', () => {
   it('builds an activity URI for localhost', () => {
-    expect(activityUri('localhost:4002', 'act-1')).toBe(
-      'http://localhost:4002/activities/act-1',
-    );
+    expect(activityUri('localhost:4002', 'act-1')).toBe('http://localhost:4002/activities/act-1');
   });
 
   it('builds an activity URI for a remote domain', () => {
