@@ -18,6 +18,7 @@
     "@nestjs/platform-socket.io": "^10.4.15",
     "@nestjs/websockets": "^10.4.15",
     "@social/bus": "workspace:*",
+    "@social/nest-common": "workspace:^",
     "@social/types": "workspace:*",
     "helmet": "^8.2.0",
     "reflect-metadata": "^0.2.2",

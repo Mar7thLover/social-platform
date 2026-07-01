@@ -162,6 +162,46 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  packages/nest-common:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^10.4.15
+        version: 10.4.22(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/config':
+        specifier: ^3.3.0
+        version: 3.3.0(@nestjs/common@10.4.22(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@nestjs/jwt':
+        specifier: ^10.2.0
+        version: 10.2.0(@nestjs/common@10.4.22(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))
+      '@social/db':
+        specifier: workspace:*
+        version: link:../db
+      express:
+        specifier: '*'
+        version: 4.22.1
+      reflect-metadata:
+        specifier: '>=0.1.0'
+        version: 0.2.2
+    devDependencies:
+      '@social/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/express':
+        specifier: ^4.17.21
+        version: 4.17.25
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.19.21
+      eslint:
+        specifier: ^9.17.0
+        version: 9.39.4(jiti@1.21.7)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.9
+        version: 4.1.9(@types/node@22.19.21)(vite@8.1.2(@types/node@22.19.21)(esbuild@0.28.1)(jiti@1.21.7)(terser@5.48.0)(tsx@4.22.4))
+
   packages/types:
     devDependencies:
       '@social/config':
@@ -206,6 +246,9 @@ importers:
       '@social/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@social/nest-common':
+        specifier: workspace:^
+        version: link:../../packages/nest-common
       '@social/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -294,6 +337,9 @@ importers:
       '@social/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@social/nest-common':
+        specifier: workspace:^
+        version: link:../../packages/nest-common
       '@social/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -376,6 +422,9 @@ importers:
       '@social/bus':
         specifier: workspace:*
         version: link:../../packages/bus
+      '@social/nest-common':
+        specifier: workspace:^
+        version: link:../../packages/nest-common
       '@social/types':
         specifier: workspace:*
         version: link:../../packages/types
