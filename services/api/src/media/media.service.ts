@@ -1,5 +1,5 @@
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, eq, inArray, isNull, schema } from '@social/db';
 import { imageSize } from 'image-size';
@@ -29,6 +29,7 @@ type MediaRow = typeof schema.mediaAttachments.$inferSelect;
 
 @Injectable()
 export class MediaService {
+  private readonly logger = new Logger('MediaService');
   private readonly s3: S3Client;
   private readonly bucket: string;
   private readonly publicBase: string;
@@ -75,8 +76,8 @@ export class MediaService {
         const dim = imageSize(file.buffer);
         width = dim.width ?? null;
         height = dim.height ?? null;
-      } catch {
-        /* dimensions are best-effort */
+      } catch (err) {
+        this.logger.warn(`imageSize extraction failed (non-fatal): ${(err as Error).message}`);
       }
     }
 

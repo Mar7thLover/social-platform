@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { and, desc, eq, isNull, lt, schema } from '@social/db';
@@ -27,6 +28,8 @@ interface PageOpts {
 
 @Injectable()
 export class ChatService {
+  private readonly logger = new Logger('ChatService');
+
   constructor(
     @Inject(DB) private readonly db: DbClient,
     @Inject(BUS) private readonly bus: Publisher,
@@ -172,8 +175,8 @@ export class ChatService {
     };
     try {
       await this.bus.publish(event);
-    } catch {
-      /* best-effort — message is persisted; a dropped live ping is non-fatal */
+    } catch (err) {
+      this.logger.warn(`chat publish failed (non-fatal): ${(err as Error).message}`);
     }
   }
 

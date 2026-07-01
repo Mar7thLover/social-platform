@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq, inArray, isNull, lt, schema, sql } from '@social/db';
 import { DOMAIN_EVENTS, type DomainEvent, type NotificationType } from '@social/types';
 import { v7 as uuidv7 } from 'uuid';
@@ -38,6 +38,8 @@ export interface NotificationPageOpts {
 
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger('NotificationsService');
+
   constructor(
     @Inject(DB) private readonly db: DbClient,
     @Inject(BUS) private readonly bus: Publisher,
@@ -81,8 +83,8 @@ export class NotificationsService {
     };
     try {
       await this.bus.publish(event);
-    } catch {
-      /* best-effort — a dropped realtime ping is non-fatal; the row is persisted */
+    } catch (err) {
+      this.logger.warn(`emitCreated failed (non-fatal): ${(err as Error).message}`);
     }
   }
 

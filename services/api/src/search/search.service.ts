@@ -112,8 +112,8 @@ export class SearchService implements OnModuleInit {
     if (!this.enabled || !this.client) return;
     try {
       await this.client.index('posts').deleteDocument(postId);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      this.logger.warn(`removePost failed: ${(err as Error).message}`);
     }
   }
 
@@ -121,8 +121,8 @@ export class SearchService implements OnModuleInit {
     if (!this.enabled || !this.client) return;
     try {
       await this.client.index('actors').deleteDocument(actorId);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      this.logger.warn(`removeActor failed: ${(err as Error).message}`);
     }
   }
 
@@ -146,8 +146,11 @@ export class SearchService implements OnModuleInit {
     try {
       const task = await this.client!.createIndex(uid, { primaryKey: 'id' });
       await this.client!.tasks.waitForTask(task.taskUid);
-    } catch {
-      /* already exists */
+    } catch (err) {
+      const msg = (err as Error).message ?? '';
+      if (!msg.includes('already_exists') && !msg.includes('index_already_exists')) {
+        this.logger.warn(`createIndex(${uid}) failed: ${msg}`);
+      }
     }
   }
 

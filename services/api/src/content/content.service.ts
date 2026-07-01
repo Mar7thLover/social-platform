@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -34,6 +35,8 @@ const DEFAULT_EMOJI = '👍';
 
 @Injectable()
 export class ContentService {
+  private readonly logger = new Logger('ContentService');
+
   constructor(
     @Inject(DB) private readonly db: DbClient,
     private readonly config: ConfigService,
@@ -221,8 +224,8 @@ export class ContentService {
     };
     try {
       await this.bus.publish(event);
-    } catch {
-      /* best-effort — a dropped live update is non-fatal; the post is persisted */
+    } catch (err) {
+      this.logger.warn(`publishPostCreated failed (non-fatal): ${(err as Error).message}`);
     }
   }
 
