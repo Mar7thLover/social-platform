@@ -309,6 +309,7 @@ export interface DmThreadDto {
   other: ActorDto;
   lastMessageAt: string | null;
   lastMessage: { content: string; createdAt: string } | null;
+  unreadCount: number;
 }
 export interface AuthResult {
   accessToken: string;
@@ -557,6 +558,9 @@ export const api = {
     }),
 
   listDms: () => req<{ items: DmThreadDto[] }>(API, '/dm'),
+  dmUnread: () => req<{ count: number }>(API, '/dm/unread'),
+  markDmRead: (threadId: string) =>
+    req<{ ok: boolean }>(API, `/dm/${threadId}/read`, { method: 'POST' }),
   openDmWith: (actorId: string) => req<DmThreadDto>(API, `/dm/with/${actorId}`),
   dmHistory: (threadId: string, before?: string) =>
     req<{ items: DmMessageDto[]; nextCursor: string | null }>(

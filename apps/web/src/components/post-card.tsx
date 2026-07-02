@@ -17,6 +17,7 @@ import { EmojiLabel, useEmojis } from '@/lib/emojis';
 import { routeToPath } from '@/lib/routes';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
+import { Lightbox, useLightbox, type LightboxImage } from './lightbox';
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '😮', '😢', '👀', '🙏', '💯', '✨', '🚀'];
 
@@ -49,6 +50,7 @@ export function PostCard({
 }) {
   const { user } = useAuth();
   const { map: emojiMap } = useEmojis();
+  const { lightbox, openLightbox, closeLightbox } = useLightbox();
   // A repost wraps an original post; render the original (the "subject") with a
   // small "X 转发了" header. All actions (reply/react/repost) target the subject.
   const isRepost = !!post.repostOf;
@@ -63,6 +65,14 @@ export function PostCard({
   const context = subject.community
     ? `${subject.community.name}${subject.channel ? ` · #${subject.channel.slug}` : ''}`
     : null;
+  // Videos play inline; only images join the lightbox gallery.
+  const galleryImages: LightboxImage[] = subject.media
+    .filter((m) => m.type !== 'video')
+    .map((m) => ({ url: m.url, altText: m.altText }));
+  const openImage = (url: string) => {
+    const i = galleryImages.findIndex((g) => g.url === url);
+    if (i >= 0) openLightbox(galleryImages, i);
+  };
 
   async function toggleRepost() {
     try {
@@ -87,7 +97,7 @@ export function PostCard({
   }
 
   return (
-    <article className="group px-4 py-4 transition-colors hover:bg-foreground/[0.02]">
+    <article className="group animate-fade-up px-4 py-4 transition-colors hover:bg-foreground/[0.025]">
       {isRepost && (
         <Link
           href={reposterHref}
@@ -121,9 +131,7 @@ export function PostCard({
             )}
             <div className="ml-auto flex items-center gap-1">
               {context && (
-                <span className="truncate rounded-full bg-secondary/70 px-2 py-0.5 text-xs text-muted-foreground">
-                  {context}
-                </span>
+                <span className="truncate text-[11px] text-muted-foreground/70">{context}</span>
               )}
               {isOwn && (onUpdated || onDeleted) && (
                 <PostMenu post={post} onUpdated={onUpdated} onDeleted={onDeleted} />
@@ -168,7 +176,8 @@ export function PostCard({
                     ? { aspectRatio: `${subject.media[0].width} / ${subject.media[0].height}` }
                     : undefined
                 }
-                className="mt-3 max-h-[32rem] w-auto max-w-full rounded-xl border border-border bg-secondary/40"
+                onClick={() => openImage(subject.media[0]!.url)}
+                className="mt-3 max-h-[32rem] w-auto max-w-full cursor-zoom-in rounded-xl border border-border bg-secondary/40"
               />
             ))}
           {subject.media.length > 1 && (
@@ -187,7 +196,8 @@ export function PostCard({
                     src={m.url}
                     alt={m.altText ?? ''}
                     loading="lazy"
-                    className="h-44 w-full bg-secondary/40 object-cover"
+                    onClick={() => openImage(m.url)}
+                    className="h-44 w-full cursor-zoom-in bg-secondary/40 object-cover"
                   />
                 ),
               )}
@@ -195,40 +205,38 @@ export function PostCard({
           )}
 
           {/* Reactions row */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-muted-foreground">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1 text-muted-foreground/80">
             <button
               onClick={openPost}
-              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="flex items-center gap-1.5 rounded-full px-2 py-1 text-[13px] tabular-nums transition-colors hover:bg-primary/10 hover:text-primary"
             >
-              <MessageSquare className="h-[18px] w-[18px]" />
+              <MessageSquare className="h-4 w-4" />
               {subject.replyCount > 0 && subject.replyCount}
             </button>
             <button
               onClick={() => void toggleRepost()}
               title={subject.reposted ? '取消转发' : '转发'}
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${
+              className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-[13px] tabular-nums transition-colors ${
                 subject.reposted
                   ? 'text-emerald-500 hover:bg-emerald-500/10'
-                  : 'hover:bg-foreground/[0.06] hover:text-foreground'
+                  : 'hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400'
               }`}
             >
-              <Repeat2 className="h-[18px] w-[18px]" />
+              <Repeat2 className="h-4 w-4" />
               {subject.repostCount > 0 && subject.repostCount}
             </button>
             <button
               onClick={() => void toggleBookmark()}
               title={subject.bookmarked ? '取消收藏' : '收藏'}
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${
+              className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-[13px] transition-colors ${
                 subject.bookmarked
                   ? 'text-amber-500 hover:bg-amber-500/10'
-                  : 'hover:bg-foreground/[0.06] hover:text-foreground'
+                  : 'hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400'
               }`}
             >
-              <Bookmark
-                className={`h-[18px] w-[18px] ${subject.bookmarked ? 'fill-current' : ''}`}
-              />
+              <Bookmark className={`h-4 w-4 ${subject.bookmarked ? 'fill-current' : ''}`} />
             </button>
-            <span className="mx-1 h-5 w-px bg-border" />
+            <span className="mx-1 h-4 w-px bg-border" />
 
             {subject.reactions.map((g) => (
               <button
@@ -256,6 +264,9 @@ export function PostCard({
           </div>
         </div>
       </div>
+      {lightbox && (
+        <Lightbox images={lightbox.images} index={lightbox.index} onClose={closeLightbox} />
+      )}
     </article>
   );
 }
@@ -268,9 +279,9 @@ function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
       <button
         onClick={() => setOpen((o) => !o)}
         title="添加反应"
-        className="flex items-center rounded-full border border-border px-2 py-1 transition-colors hover:bg-foreground/5 hover:text-foreground"
+        className="flex items-center rounded-full border border-border/70 px-2 py-1 transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
       >
-        <SmilePlus className="h-[18px] w-[18px]" />
+        <SmilePlus className="h-4 w-4" />
       </button>
       {open && (
         <>
@@ -279,7 +290,7 @@ function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute bottom-9 left-0 z-50 max-h-72 w-60 overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-2xl shadow-black/30">
+          <div className="menu-pop absolute bottom-9 left-0 z-50 max-h-72 w-60 overflow-y-auto p-2 [--pop-origin:bottom_left]">
             <div className="flex flex-wrap gap-1">
               {QUICK_EMOJIS.map((e) => (
                 <button
@@ -372,7 +383,7 @@ function PostMenu({
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 z-50 mt-1 w-36 rounded-xl border border-border bg-popover p-1 shadow-2xl shadow-black/30">
+          <div className="menu-pop absolute right-0 z-50 mt-1 w-36 p-1">
             {onUpdated && (
               <button
                 onClick={() => void togglePin()}

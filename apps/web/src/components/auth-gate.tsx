@@ -33,11 +33,14 @@ export function AuthGate() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="glass w-full max-w-sm rounded-3xl border border-border p-8 shadow-[var(--shadow-pop)]">
+      <div className="animate-fade-up glass w-full max-w-sm rounded-3xl border border-border p-8 shadow-[var(--shadow-pop)]">
         <div className="mb-7 flex items-center gap-3">
           <div
-            className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-sm shadow-primary/30"
-            style={{ backgroundImage: 'linear-gradient(135deg, #C4633F, #E0926B)' }}
+            className="flex h-11 w-11 items-center justify-center rounded-2xl text-primary-foreground shadow-[var(--shadow-primary)]"
+            style={{
+              backgroundImage:
+                'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))',
+            }}
           >
             <Sparkles className="h-6 w-6" />
           </div>
@@ -47,7 +50,7 @@ export function AuthGate() {
           </div>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-3">
+        <form onSubmit={onSubmit} className="space-y-3.5">
           {mode === 'register' && (
             <>
               <Field
@@ -79,12 +82,16 @@ export function AuthGate() {
             placeholder="至少 8 位"
           />
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && (
+            <p className="animate-pop-in rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="btn-primary w-full rounded-xl py-2.5 text-sm"
           >
             {busy ? '处理中…' : mode === 'login' ? '登录' : '注册'}
           </button>
@@ -95,9 +102,17 @@ export function AuthGate() {
             setError(null);
             setMode(mode === 'login' ? 'register' : 'login');
           }}
-          className="mt-4 w-full text-center text-sm text-muted-foreground hover:text-foreground"
+          className="mt-5 w-full text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
-          {mode === 'login' ? '没有账号？注册' : '已有账号？登录'}
+          {mode === 'login' ? (
+            <>
+              没有账号？<span className="font-medium text-primary">注册</span>
+            </>
+          ) : (
+            <>
+              已有账号？<span className="font-medium text-primary">登录</span>
+            </>
+          )}
         </button>
       </div>
     </div>
@@ -119,13 +134,13 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</span>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none ring-ring focus:ring-2"
+        className="input-soft w-full px-3.5 py-2.5 text-sm"
       />
     </label>
   );

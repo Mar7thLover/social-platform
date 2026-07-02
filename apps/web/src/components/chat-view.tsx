@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hash, Loader2, SendHorizonal } from 'lucide-react';
 import { api, type ChannelDto, type ChatMessageDto, type CommunityDto } from '@/lib/api';
+import { useMessagePane } from '@/lib/message-pane';
 import { canSendMessages } from '@/lib/permissions';
 import { useSocket } from '@/lib/socket';
 import { parseSticker, stickerMessage } from '@/lib/stickers';
@@ -19,21 +20,47 @@ export function ChatView({ channel, community }: { channel: ChannelDto; communit
   const socket = useSocket();
   const [messages, setMessages] = useState<ChatMessageDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const maySend = canSendMessages(community);
+  // Guards in-flight loads against channel switches.
+  const channelRef = useRef(channel.id);
+  channelRef.current = channel.id;
+
+  const loadOlderRef = useRef<() => void>(() => {});
+  const pane = useMessagePane({ dep: messages, onReachTop: () => loadOlderRef.current() });
+
+  const loadOlder = useCallback(() => {
+    if (!nextCursor || loadingOlder || loading) return;
+    const cid = channel.id;
+    setLoadingOlder(true);
+    pane.capturePrepend();
+    api
+      .chatHistory(cid, nextCursor)
+      .then((page) => {
+        if (channelRef.current !== cid) return;
+        setMessages((prev) => [...[...page.items].reverse(), ...prev]);
+        setNextCursor(page.nextCursor);
+      })
+      .catch((e) => toast.error(errorMessage(e, '无法加载更早的消息')))
+      .finally(() => setLoadingOlder(false));
+  }, [channel.id, nextCursor, loadingOlder, loading, pane]);
+  loadOlderRef.current = loadOlder;
 
   // Load history when the channel changes (returned newest-first → show oldest-first).
   useEffect(() => {
     let active = true;
     setLoading(true);
     setMessages([]);
+    setNextCursor(null);
     api
       .chatHistory(channel.id)
       .then((page) => {
         if (active) {
           setMessages([...page.items].reverse());
+          setNextCursor(page.nextCursor);
           setLoading(false);
         }
       })
@@ -63,10 +90,6 @@ export function ChatView({ channel, community }: { channel: ChannelDto; communit
     };
   }, [socket, channel.id]);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
   async function send() {
     const content = text.trim();
     if (!content || sending || !maySend) return;
@@ -94,11 +117,11 @@ export function ChatView({ channel, community }: { channel: ChannelDto; communit
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
-        <Hash className="h-5 w-5 text-primary" />
-        <div className="min-w-0">
-          <h1 className="truncate text-[17px] font-bold leading-tight">{channel.name}</h1>
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col card-soft overflow-hidden rounded-2xl">
+      <header className="sticky top-0 z-10 flex h-14 items-center gap-2 glass border-b border-border px-5">
+        <Hash className="h-[18px] w-[18px] text-primary" />
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+          <h1 className="truncate text-[15px] font-semibold leading-tight">{channel.name}</h1>
           <p className="truncate text-xs text-muted-foreground">
             {community.name}
             {channel.topic ? ` · ${channel.topic}` : ''}
@@ -106,7 +129,11 @@ export function ChatView({ channel, community }: { channel: ChannelDto; communit
         </div>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div
+        ref={pane.ref}
+        onScroll={pane.onScroll}
+        className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+      >
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" /> 加载中…
@@ -116,40 +143,48 @@ export function ChatView({ channel, community }: { channel: ChannelDto; communit
             还没有消息，来打个招呼吧 👋
           </div>
         ) : (
-          messages.map((m) => {
-            const name = m.author.displayName ?? m.author.username;
-            const sticker = parseSticker(m.content);
-            return (
-              <div key={m.id} className="flex gap-3">
-                <Avatar
-                  seed={m.author.handle}
-                  name={name}
-                  src={m.author.avatarUrl}
-                  className="h-9 w-9 text-sm"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-sm font-semibold">{name}</span>
-                    <span className="text-xs text-muted-foreground">{clockTime(m.createdAt)}</span>
-                  </div>
-                  {sticker ? (
-                    <img
-                      src={sticker}
-                      alt="贴纸"
-                      loading="lazy"
-                      className="mt-1 h-32 w-32 object-contain"
-                    />
-                  ) : (
-                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
-                      <MentionText text={m.content} />
-                    </p>
-                  )}
-                </div>
+          <>
+            {loadingOlder && (
+              <div className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> 加载更早的消息…
               </div>
-            );
-          })
+            )}
+            {messages.map((m) => {
+              const name = m.author.displayName ?? m.author.username;
+              const sticker = parseSticker(m.content);
+              return (
+                <div key={m.id} className="flex gap-3">
+                  <Avatar
+                    seed={m.author.handle}
+                    name={name}
+                    src={m.author.avatarUrl}
+                    className="h-9 w-9 text-sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-sm font-semibold">{name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {clockTime(m.createdAt)}
+                      </span>
+                    </div>
+                    {sticker ? (
+                      <img
+                        src={sticker}
+                        alt="贴纸"
+                        loading="lazy"
+                        className="mt-1 h-32 w-32 object-contain"
+                      />
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
+                        <MentionText text={m.content} />
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </>
         )}
-        <div ref={bottomRef} />
       </div>
 
       <div className="border-t border-border p-3">

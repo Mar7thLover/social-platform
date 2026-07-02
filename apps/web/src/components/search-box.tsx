@@ -50,7 +50,7 @@ export function SearchBox({
 
   return (
     <div className="relative">
-      <div className="card-soft flex items-center gap-2 rounded-full px-4 py-2.5 text-sm focus-within:border-primary/50">
+      <div className="card-soft flex items-center gap-2 rounded-full px-4 py-2.5 text-sm transition-all duration-200 focus-within:border-ring/60 focus-within:shadow-[0_0_0_3px_hsl(var(--ring)/0.15)]">
         <Search className="h-4 w-4 text-muted-foreground" />
         <input
           value={q}
@@ -69,7 +69,7 @@ export function SearchBox({
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute left-0 right-0 z-50 mt-2 max-h-[28rem] overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-2xl shadow-black/30">
+          <div className="menu-pop absolute left-0 right-0 z-50 mt-2 max-h-[28rem] overflow-y-auto p-2 [--pop-origin:top_center]">
             {!hasResults ? (
               <p className="px-2 py-5 text-center text-sm text-muted-foreground">
                 {q.trim() ? '没有匹配结果' : '输入关键词搜索'}

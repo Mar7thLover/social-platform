@@ -5,6 +5,7 @@ import { api, type PostDto, type ProfileDto } from '@/lib/api';
 import { errorMessage, toast } from '@/lib/toast';
 import { ActivityHeatmap } from './activity-heatmap';
 import { Avatar } from './avatar';
+import { Lightbox, useLightbox } from './lightbox';
 import { PostCard } from './post-card';
 
 type ProfileTab = 'posts' | 'media' | 'about';
@@ -34,6 +35,7 @@ export function ProfileView({
   const [mediaLoaded, setMediaLoaded] = useState(false);
   const [activity, setActivity] = useState<{ date: string; count: number }[]>([]);
   const [pinned, setPinned] = useState<PostDto[]>([]);
+  const { lightbox, openLightbox, closeLightbox } = useLightbox();
 
   const reload = useCallback(async () => {
     const [page, pin] = await Promise.all([
@@ -171,7 +173,7 @@ export function ProfileView({
 
   if (loading) {
     return (
-      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] items-center justify-center border-x border-border text-muted-foreground">
+      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] items-center justify-center card-soft overflow-hidden rounded-2xl text-muted-foreground">
         <Loader2 className="h-6 w-6 animate-spin" />
       </main>
     );
@@ -179,7 +181,7 @@ export function ProfileView({
 
   if (!profile) {
     return (
-      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] items-center justify-center border-x border-border text-sm text-muted-foreground">
+      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] items-center justify-center card-soft overflow-hidden rounded-2xl text-sm text-muted-foreground">
         找不到这个用户
       </main>
     );
@@ -189,10 +191,10 @@ export function ProfileView({
   const name = a.displayName ?? a.username;
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
-        <div className="min-w-0">
-          <h1 className="truncate text-[17px] font-bold leading-tight">{name}</h1>
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto card-soft overflow-hidden rounded-2xl">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 glass border-b border-border px-5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+          <h1 className="truncate text-[15px] font-semibold leading-tight">{name}</h1>
           <p className="truncate text-xs text-muted-foreground">{a.postsCount} 条帖子</p>
         </div>
       </header>
@@ -201,9 +203,14 @@ export function ProfileView({
       <div className="relative shrink-0">
         <div className="h-48 w-full overflow-hidden bg-gradient-to-br from-primary via-primary/55 to-amber-300/50">
           {a.headerUrl && (
-            <img src={a.headerUrl} alt="" className="h-full w-full object-cover object-center" />
+            <img
+              src={a.headerUrl}
+              alt=""
+              onClick={() => openLightbox([{ url: a.headerUrl! }], 0)}
+              className="h-full w-full cursor-zoom-in object-cover object-center"
+            />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
         </div>
         <div className="absolute left-5 top-48 z-10 -translate-y-1/2">
           <Avatar
@@ -345,6 +352,9 @@ export function ProfileView({
             <CalendarDays className="h-4 w-4" /> 加入于 {joinDate(a.createdAt)}
           </div>
         </div>
+      )}
+      {lightbox && (
+        <Lightbox images={lightbox.images} index={lightbox.index} onClose={closeLightbox} />
       )}
     </main>
   );

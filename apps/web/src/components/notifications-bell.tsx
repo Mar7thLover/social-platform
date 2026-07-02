@@ -201,8 +201,8 @@ export function NotificationsBell({ direction = 'down' }: { direction?: 'up' | '
             onClick={() => setOpen(false)}
           />
           <div
-            className={`absolute right-0 z-50 max-h-[26rem] w-80 overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-2xl shadow-black/40 ${
-              direction === 'up' ? 'bottom-full mb-2' : 'mt-2'
+            className={`menu-pop absolute right-0 z-50 max-h-[26rem] w-80 overflow-y-auto p-2 ${
+              direction === 'up' ? 'bottom-full mb-2 [--pop-origin:bottom_right]' : 'mt-2'
             }`}
           >
             <p className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

@@ -144,11 +144,11 @@ export function RolesView({ community }: { community: CommunityDto }) {
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-hidden border-x border-border bg-card">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-5 backdrop-blur-xl">
-        <Shield className="h-5 w-5 text-primary" />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[17px] font-bold leading-tight">身份组</h1>
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-hidden card-soft overflow-hidden rounded-2xl">
+      <header className="sticky top-0 z-10 flex h-14 items-center gap-2 glass border-b border-border px-5">
+        <Shield className="h-[18px] w-[18px] text-primary" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+          <h1 className="truncate text-[15px] font-semibold leading-tight">身份组</h1>
           <p className="truncate text-xs text-muted-foreground">
             {community.name} · 用身份组管理权限与外观
           </p>

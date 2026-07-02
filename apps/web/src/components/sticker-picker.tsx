@@ -32,7 +32,7 @@ export function StickerPicker({
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute bottom-12 left-0 z-50 max-h-80 w-72 overflow-y-auto rounded-2xl border border-border bg-popover p-3 shadow-[var(--shadow-pop)]">
+          <div className="menu-pop absolute bottom-12 left-0 z-50 max-h-80 w-72 overflow-y-auto p-3 [--pop-origin:bottom_left]">
             {stickers.length === 0 ? (
               <p className="px-1 py-6 text-center text-xs text-muted-foreground">
                 还没有贴纸。去「设置 → 贴纸」上传几张吧。

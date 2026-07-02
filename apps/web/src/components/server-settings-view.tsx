@@ -104,7 +104,7 @@ export function ServerSettingsView({
 
   if (!canManage) {
     return (
-      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col items-center justify-center border-x border-border bg-card text-sm text-muted-foreground">
+      <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col items-center justify-center card-soft overflow-hidden rounded-2xl text-sm text-muted-foreground">
         <Lock className="mb-2 h-6 w-6" />
         你没有管理该社区的权限
       </main>
@@ -112,11 +112,11 @@ export function ServerSettingsView({
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
-      <header className="glass sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border px-5">
-        <Settings className="h-5 w-5 text-primary" />
-        <div className="min-w-0">
-          <h1 className="truncate text-[17px] font-bold leading-tight">服务器设置</h1>
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto card-soft overflow-hidden rounded-2xl">
+      <header className="glass sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-border px-5">
+        <Settings className="h-[18px] w-[18px] text-primary" />
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+          <h1 className="truncate text-[15px] font-semibold leading-tight">服务器设置</h1>
           <p className="truncate text-xs text-muted-foreground">{community.name}</p>
         </div>
       </header>

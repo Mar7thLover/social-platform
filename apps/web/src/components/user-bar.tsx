@@ -25,7 +25,7 @@ export function UserBar({
   const name = user.actor.displayName ?? user.actor.username;
 
   return (
-    <div className="relative flex items-center gap-1 border-t border-border p-2">
+    <div className="relative flex items-center gap-1 p-2">
       <button
         onClick={() => onOpenProfile(user.actor.username)}
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-foreground/5"
@@ -59,7 +59,7 @@ export function UserBar({
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setMenu(false)}
           />
-          <div className="absolute bottom-full right-2 z-50 mb-2 w-44 rounded-xl border border-border bg-popover p-1 shadow-2xl shadow-black/30">
+          <div className="menu-pop absolute bottom-full right-2 z-50 mb-2 w-44 p-1 [--pop-origin:bottom_right]">
             <MenuItem
               icon={<UserRound className="h-4 w-4" />}
               onClick={() => {

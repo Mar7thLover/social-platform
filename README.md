@@ -37,6 +37,9 @@
   - **图片尺寸提取**：上传时用 `image-size` 读出图片宽高存库；前端单图用 `aspect-ratio` 预留空间，**消除加载布局跳动**。
   - **自定义表情**：新增 `custom_emojis` 表（迁移 `0004`）；`GET /emojis`、`POST /emojis`（登录用户上传图片 + `:shortcode:`，复用 `MediaService.storeImage`）。前端 `EmojiProvider` 全局注册表，反应选择器含自定义表情、反应芯片渲染自定义表情图、设置页可上传管理。冒烟见 `scripts/smoke-emoji.mjs`。
   - **视频（v1 直链播放）**：媒体上传接受 `mp4/webm/mov`（≤64MB，`MediaService.storeImage` 按 MIME 分流 image/video）；撰写框可选视频、帖子卡片与主页媒体格用 `<video controls>` 播放（暂不转码，后续可加 HLS）。
+  - **图片灯箱 + 消息历史回翻 + 创建社区弹窗**：portal 式 `Lightbox`（Esc/←/→ 键盘导航、多图切换），接入帖子单图/多图与主页头图；聊天/私信滚动到顶自动加载更早消息（`before` 游标 + 视口锚定），自动滚动仅在贴近底部时触发；创建社区从 `window.prompt` 换成带 slug 校验的模态表单。
+  - **复合游标分页（架构）**：timeline/bookmarks/chat/dm/notifications 的 `before` 游标从纯 `createdAt` 升级为 `createdAt_id` 复合键（`services/api/src/common/cursor.ts`），`ORDER BY (createdAt, id) DESC` 消除同时间戳跳漏/重复；兼容旧的纯 ISO 游标。单测 `cursor.test.ts`。
+  - **DM 未读数**：`dm_threads` 加 `a/b_last_read_at` 读水位（迁移 `0009`）；`GET /dm` 每会话带 `unreadCount`、`GET /dm/unread` 全局计数、`POST /dm/:id/read` 标记已读（仅参与者）。前端 `DmUnreadProvider` 全局徽章（socket `dm:message` 实时刷新），侧栏私信入口 + 会话列表双徽章，打开会话即清零。冒烟见 `scripts/smoke-dm-unread.mjs`。
   - **收藏（Bookmarks）**：复用已有 `bookmarks` 表，api `POST/DELETE /posts/:id/bookmark`（幂等）+ `GET /timeline/bookmarks`；`serializePost` 带 `bookmarked`，时间线/详情均按当前查看者计算。前端帖子「更多」菜单加**收藏/取消收藏**，左侧栏「我的收藏」入口 → `/bookmarks` 独立视图，与现有路由/选择态体系打通。
 
 ## 产品方向（融合 Twitter × Discord × Misskey）

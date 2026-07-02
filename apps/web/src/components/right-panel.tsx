@@ -25,7 +25,7 @@ export function RightPanel({
     selection.kind === 'community' || selection.kind === 'members' ? selection.community : null;
 
   return (
-    <aside className="hidden h-full w-80 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border bg-background/40 p-4 xl:flex">
+    <aside className="hidden h-full w-80 shrink-0 flex-col gap-4 overflow-y-auto py-3 pl-0 pr-4 xl:flex">
       <SearchBox
         onOpenProfile={onOpenProfile}
         onOpenCommunity={onOpenCommunity}
@@ -76,26 +76,24 @@ function ClockCard() {
   const weekday = now ? (WEEKDAYS[now.getDay()] ?? '') : '';
 
   return (
-    <section className="card-soft overflow-hidden rounded-2xl">
-      <div className="flex items-center gap-2 bg-gradient-to-br from-primary/80 via-primary/45 to-amber-300/45 px-5 py-3 text-sm font-medium text-primary-foreground">
+    <section className="card-soft rounded-2xl p-5">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
         {greeting?.icon ?? <Sun className="h-4 w-4" />}
         <span>{greeting?.label ?? '你好'}</span>
       </div>
-      <div className="px-5 pb-5 pt-4">
-        <div className="flex items-baseline gap-1.5 font-semibold tracking-tight">
-          <span className="text-[2.75rem] leading-none tabular-nums">
-            {hh}:{mm}
+      <div className="mt-2.5 flex items-baseline gap-1.5 font-semibold tracking-tight">
+        <span className="text-[2.75rem] leading-none tabular-nums">
+          {hh}:{mm}
+        </span>
+        <span className="text-xl tabular-nums text-muted-foreground/60">{ss}</span>
+      </div>
+      <div className="mt-2.5 flex items-center gap-2 text-sm text-muted-foreground">
+        <span>{dateLabel}</span>
+        {weekday && (
+          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+            {weekday}
           </span>
-          <span className="text-xl tabular-nums text-muted-foreground">{ss}</span>
-        </div>
-        <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{dateLabel}</span>
-          {weekday && (
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
-              {weekday}
-            </span>
-          )}
-        </div>
+        )}
       </div>
     </section>
   );
@@ -216,10 +214,8 @@ function CheckInCard() {
         ref={btnRef}
         onClick={() => void checkIn()}
         disabled={!loaded || busy || checkedToday}
-        className={`mt-4 w-full rounded-xl py-2.5 text-sm font-semibold transition-all ${
-          checkedToday
-            ? 'cursor-default bg-secondary text-muted-foreground'
-            : 'bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-50'
+        className={`mt-4 w-full rounded-xl py-2.5 text-sm font-semibold ${
+          checkedToday ? 'cursor-default bg-secondary text-muted-foreground' : 'btn-primary'
         }`}
       >
         {checkedToday ? '今日已签到 ✓' : busy ? '签到中…' : '签 到'}

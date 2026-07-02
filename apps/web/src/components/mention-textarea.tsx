@@ -139,7 +139,7 @@ export function MentionTextarea({
         className={className}
       />
       {query && (loading || hits.length > 0) && (
-        <div className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
+        <div className="menu-pop absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden [--pop-origin:top_left]">
           {loading ? (
             <p className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> 搜索用户…

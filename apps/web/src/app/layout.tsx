@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { GeistSans } from 'geist/font/sans';
+import { AuthenticatedApp } from '@/components/authenticated-app';
 import { AuthProvider } from '@/lib/auth';
 import { ThemeProvider } from '@/lib/theme';
 import { ToastViewport } from '@/lib/toast';
@@ -22,7 +23,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
+          {/* The whole app lives in the layout so client-side navigation never
+              unmounts it — pages are empty shells that only define routes.
+              AppShell reads usePathname() and swaps the center view itself. */}
+          <AuthProvider>
+            <AuthenticatedApp />
+            {children}
+          </AuthProvider>
           <ToastViewport />
         </ThemeProvider>
       </body>

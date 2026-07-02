@@ -96,15 +96,15 @@ export function PostDetailView({
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto border-x border-border bg-card">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-border bg-card/80 px-3 backdrop-blur-xl">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto card-soft overflow-hidden rounded-2xl">
+      <header className="sticky top-0 z-10 flex h-14 items-center gap-2 glass border-b border-border px-3">
         <button
           onClick={onBack}
           className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <h1 className="text-[17px] font-bold">帖子</h1>
+        <h1 className="text-[15px] font-semibold">帖子</h1>
       </header>
 
       {loading ? (

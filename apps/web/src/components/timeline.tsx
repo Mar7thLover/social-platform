@@ -97,10 +97,10 @@ export function Feed({
   }
 
   return (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
-      <header className="glass sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-border px-5">
-        <div className="min-w-0">
-          <h1 className="truncate text-[17px] font-bold leading-tight">{title}</h1>
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col card-soft overflow-hidden rounded-2xl">
+      <header className="glass sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-border px-5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+          <h1 className="truncate text-[15px] font-semibold leading-tight">{title}</h1>
           <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
         </div>
       </header>
@@ -119,7 +119,13 @@ export function Feed({
                 className="h-10 w-10 text-sm"
               />
             )}
-            <div className="min-w-0 flex-1">
+            <div
+              className={`min-w-0 flex-1 rounded-2xl border px-3.5 pb-2 pt-1 transition-all duration-200 ${
+                focused || text || media.length
+                  ? 'border-ring/50 bg-background shadow-[0_0_0_3px_hsl(var(--ring)/0.12)]'
+                  : 'border-transparent bg-secondary/50 hover:bg-secondary/70'
+              }`}
+            >
               <MentionTextarea
                 value={text}
                 onChange={setText}
@@ -207,7 +213,7 @@ export function Feed({
                 <button
                   onClick={() => void submit()}
                   disabled={busy || uploading || !text.trim()}
-                  className="rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+                  className="btn-primary rounded-full px-5 py-1.5 text-sm"
                 >
                   {busy ? '发布中…' : '发布'}
                 </button>
@@ -227,12 +233,12 @@ export function Feed({
         {loading ? (
           <FeedSkeleton />
         ) : posts.length === 0 ? (
-          <div className="mx-auto max-w-xs px-4 py-20 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <div className="animate-fade-up mx-auto max-w-xs px-4 py-20 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[1.25rem] bg-gradient-to-br from-primary/20 to-primary/5 text-primary shadow-inner">
               <Sparkles className="h-7 w-7" />
             </div>
-            <p className="text-sm font-medium">这里还很安静</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-sm font-semibold">这里还很安静</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
               发一条帖子，或加入更多社区来填满你的时间线。
             </p>
           </div>

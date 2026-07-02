@@ -2,14 +2,14 @@
 // transition to loaded content is calm rather than a spinner pop.
 
 function Bar({ className = '' }: { className?: string }) {
-  return <div className={`rounded bg-foreground/[0.06] ${className}`} />;
+  return <div className={`shimmer rounded ${className}`} />;
 }
 
 /** A single post-shaped skeleton row. */
 function PostSkeleton() {
   return (
-    <div className="flex animate-pulse gap-3 px-4 py-4">
-      <div className="h-11 w-11 shrink-0 rounded-full bg-foreground/[0.06]" />
+    <div className="flex gap-3 px-4 py-4">
+      <div className="shimmer h-11 w-11 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1 space-y-2.5 py-1">
         <Bar className="h-3.5 w-1/3" />
         <Bar className="h-3 w-full" />

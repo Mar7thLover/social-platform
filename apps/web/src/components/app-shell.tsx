@@ -3,13 +3,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type ChannelDto, type CommunityDto, type PostDto } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { resolveRoute } from '@/lib/resolve-route';
+import { resolveRoute, resolveRouteSync } from '@/lib/resolve-route';
 import { parsePathname, routeTitle, routeToPath, type AppRoute } from '@/lib/routes';
 import type { Selection as AppSelection } from '@/lib/selection';
 import { errorMessage, toast } from '@/lib/toast';
 import { useSocket } from '@/lib/socket';
 import { ChannelSidebar } from './channel-sidebar';
 import { ChatView } from './chat-view';
+import { CreateCommunityDialog } from './create-community-dialog';
 import { DmView } from './dm-view';
 import { ExploreView } from './explore-view';
 import { Feed } from './timeline';
@@ -37,6 +38,7 @@ export function AppShell() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showCreateCommunity, setShowCreateCommunity] = useState(false);
   const postReturnRef = useRef<AppRoute>({ view: 'home' });
   const prevPathnameRef = useRef(pathname);
 
@@ -64,10 +66,20 @@ export function AppShell() {
     prevPathnameRef.current = pathname;
   }, [pathname]);
 
-  // URL → selection (back/forward, deep links, direct navigation)
+  // URL → selection (back/forward, deep links, direct navigation).
+  // Fast path first: static views and same-community channel switches resolve
+  // synchronously from state we already hold — no fetch, no skeleton flash.
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
   useEffect(() => {
     let active = true;
     const route = parsePathname(pathname);
+    const sync = resolveRouteSync(route, selectionRef.current);
+    if (sync) {
+      setSelection(sync);
+      setRouteLoading(false);
+      return;
+    }
     setRouteLoading(true);
     void resolveRoute(route)
       .then((sel) => {
@@ -249,19 +261,14 @@ export function AppShell() {
     [navigate],
   );
 
-  const createCommunity = useCallback(async () => {
-    const name = window.prompt('社区名称？');
-    if (!name) return;
-    const slug = (window.prompt('社区标识 slug（小写字母数字-_）？') ?? '').toLowerCase();
-    if (!slug) return;
-    try {
-      const community = await api.createCommunity({ slug, name });
-      await loadCommunities();
+  const onCommunityCreated = useCallback(
+    (community: CommunityDto) => {
+      setShowCreateCommunity(false);
+      void loadCommunities();
       navigate({ view: 'community', slug: community.slug });
-    } catch (err) {
-      setNotice(err instanceof ApiError ? err.message : '创建失败');
-    }
-  }, [loadCommunities, navigate]);
+    },
+    [loadCommunities, navigate],
+  );
 
   const refreshCommunity = useCallback(async (slug: string) => {
     try {
@@ -394,7 +401,7 @@ export function AppShell() {
           : '关注 · 已加入社区';
 
   const main = routeLoading ? (
-    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col border-x border-border bg-card">
+    <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col card-soft overflow-hidden rounded-2xl">
       <FeedSkeleton />
     </main>
   ) : selection.kind === 'members' ? (
@@ -474,11 +481,13 @@ export function AppShell() {
         onExplore={selectExplore}
         onBookmarks={selectBookmarks}
         onSelect={(c) => selectCommunity(c.slug)}
-        onCreate={() => void createCommunity()}
+        onCreate={() => setShowCreateCommunity(true)}
       />
       <ChannelSidebar
         selection={selection}
         user={user}
+        communities={communities}
+        onSelectCommunity={selectCommunity}
         onHome={selectHome}
         onExplore={selectExplore}
         onJoin={(slug) => void join(slug)}
@@ -493,7 +502,7 @@ export function AppShell() {
         onOpenDm={() => selectDm()}
         onOpenSettings={selectSettings}
       />
-      {main}
+      <div className="flex h-full min-w-0 flex-1 flex-col p-2.5 md:px-4 md:py-3">{main}</div>
       <RightPanel
         selection={selection}
         onOpenProfile={selectProfile}
@@ -501,6 +510,12 @@ export function AppShell() {
         onOpenPost={selectPost}
         onOpenMembers={selectMembers}
       />
+      {showCreateCommunity && (
+        <CreateCommunityDialog
+          onClose={() => setShowCreateCommunity(false)}
+          onCreated={onCommunityCreated}
+        />
+      )}
     </div>
   );
 }

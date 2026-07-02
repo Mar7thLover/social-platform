@@ -12,7 +12,9 @@
   :root {
     color-scheme: light;
 
-    --background: 40 30% 97%;
+    /* Canvas sits several steps darker than card so the content panel reads
+       as a sheet of paper on a desk, not a line drawn on the same surface. */
+    --background: 40 24% 93%;
     --foreground: 30 9% 15%;
     --card: 42 42% 99%;
     --card-foreground: 30 9% 15%;
@@ -34,16 +36,19 @@
     --radius: 0.875rem;
 
     /* Barely-there warm wash for paper-like depth. */
-    --glow-1: 32 60% 62% / 0.05;
-    --glow-2: 14 62% 60% / 0.035;
+    --glow-1: 32 60% 62% / 0.06;
+    --glow-2: 14 62% 60% / 0.045;
     --shadow-card: 0 1px 2px hsl(30 22% 22% / 0.04), 0 10px 28px -10px hsl(30 24% 24% / 0.08);
-    --shadow-pop: 0 16px 48px -12px hsl(30 24% 20% / 0.18);
+    --shadow-pop:
+      0 0 0 1px hsl(30 20% 20% / 0.05), 0 4px 10px -4px hsl(30 24% 20% / 0.08),
+      0 16px 48px -12px hsl(30 24% 20% / 0.18);
+    --shadow-primary: 0 2px 8px -2px hsl(var(--primary) / 0.45);
   }
 
   .dark {
     color-scheme: dark;
 
-    --background: 30 6% 9%;
+    --background: 30 6% 7.5%;
     --foreground: 40 13% 90%;
     --card: 30 5% 12%;
     --card-foreground: 40 13% 90%;
@@ -66,7 +71,10 @@
     --glow-1: 24 60% 50% / 0.07;
     --glow-2: 14 62% 50% / 0.05;
     --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.25), 0 10px 30px -12px hsl(0 0% 0% / 0.5);
-    --shadow-pop: 0 18px 50px -12px hsl(0 0% 0% / 0.6);
+    --shadow-pop:
+      0 0 0 1px hsl(0 0% 100% / 0.06), 0 4px 10px -4px hsl(0 0% 0% / 0.4),
+      0 18px 50px -12px hsl(0 0% 0% / 0.6);
+    --shadow-primary: 0 2px 10px -2px hsl(var(--primary) / 0.5);
   }
 
   /* --- Accent themes: swap the brand hue. Default (terracotta) is the base. --- */
@@ -153,21 +161,51 @@
     background-attachment: fixed;
     color: hsl(var(--foreground));
     font-family:
-      var(--font-geist-sans), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC',
-      'Noto Sans CJK SC', sans-serif;
+      var(--font-geist-sans),
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      'PingFang SC',
+      'Hiragino Sans GB',
+      'Microsoft YaHei',
+      'Source Han Sans SC',
+      'Noto Sans CJK SC',
+      sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     letter-spacing: -0.011em;
+    font-feature-settings: 'cv11', 'ss01', 'calt';
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     letter-spacing: -0.021em;
+    text-wrap: balance;
   }
 
   ::selection {
     background: hsl(var(--primary) / 0.22);
+  }
+
+  /* Keyboard-only focus: a calm two-tone ring instead of browser defaults. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   * {
@@ -206,5 +244,114 @@
     background-color: hsl(var(--card) / 0.72);
     backdrop-filter: saturate(1.4) blur(16px);
     -webkit-backdrop-filter: saturate(1.4) blur(16px);
+  }
+
+  /* Floating menu / popover: one consistent surface for every dropdown. */
+  .menu-pop {
+    background-color: hsl(var(--popover));
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-pop);
+    animation: pop-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    transform-origin: var(--pop-origin, top right);
+  }
+
+  /* Primary action button: gradient sheen + press feedback. */
+  .btn-primary {
+    background-image: linear-gradient(to bottom, hsl(var(--primary) / 0.92), hsl(var(--primary)));
+    color: hsl(var(--primary-foreground));
+    font-weight: 600;
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.18),
+      var(--shadow-primary);
+    transition:
+      filter 0.15s ease,
+      transform 0.1s ease,
+      box-shadow 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-primary:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn-primary:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    box-shadow: none;
+  }
+
+  /* Soft text input surface. */
+  .input-soft {
+    background-color: hsl(var(--background));
+    border: 1px solid hsl(var(--input));
+    border-radius: 0.75rem;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .input-soft:focus,
+  .input-soft:focus-within {
+    outline: none;
+    border-color: hsl(var(--ring) / 0.6);
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15);
+  }
+
+  /* Shimmering skeleton bar. */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: hsl(var(--foreground) / 0.055);
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      hsl(var(--foreground) / 0.045),
+      transparent
+    );
+    animation: shimmer 1.8s infinite;
+  }
+}
+
+@layer utilities {
+  .animate-fade-up {
+    animation: fade-up 0.3s cubic-bezier(0.21, 0.6, 0.35, 1) both;
+  }
+  .animate-pop-in {
+    animation: pop-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
   }
 }

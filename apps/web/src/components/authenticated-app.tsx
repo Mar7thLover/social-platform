@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { AuthGate } from '@/components/auth-gate';
 import { useAuth } from '@/lib/auth';
+import { DmUnreadProvider } from '@/lib/dm-unread';
 import { EmojiProvider } from '@/lib/emojis';
 import { SocketProvider } from '@/lib/socket';
 import { StickerProvider } from '@/lib/stickers';
@@ -22,11 +23,13 @@ export function AuthenticatedApp() {
 
   return (
     <SocketProvider>
-      <EmojiProvider>
-        <StickerProvider>
-          <AppShell />
-        </StickerProvider>
-      </EmojiProvider>
+      <DmUnreadProvider>
+        <EmojiProvider>
+          <StickerProvider>
+            <AppShell />
+          </StickerProvider>
+        </EmojiProvider>
+      </DmUnreadProvider>
     </SocketProvider>
   );
 }

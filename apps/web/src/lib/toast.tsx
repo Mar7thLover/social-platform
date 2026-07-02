@@ -60,7 +60,7 @@ export function ToastViewport() {
         return (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-popover px-3.5 py-2.5 text-sm shadow-lg shadow-black/20 ${STYLES[t.kind]}`}
+            className={`animate-fade-up pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-popover px-3.5 py-2.5 text-sm shadow-[var(--shadow-pop)] ${STYLES[t.kind]}`}
             role="alert"
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0" />
