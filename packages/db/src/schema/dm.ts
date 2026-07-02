@@ -19,6 +19,9 @@ export const dmThreads = pgTable(
       .notNull()
       .references(() => actors.id, { onDelete: 'cascade' }),
     lastMessageAt: timestamp({ withTimezone: true }),
+    // Per-participant read watermark: messages after this instant count as unread.
+    aLastReadAt: timestamp({ withTimezone: true }),
+    bLastReadAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('dm_threads_pair_uniq').on(t.pairKey)],

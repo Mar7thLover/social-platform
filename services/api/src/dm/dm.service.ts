@@ -6,11 +6,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, lt, or, schema, sql } from '@social/db';
+import { and, desc, eq, gt, inArray, ne, or, schema, sql } from '@social/db';
 import { DOMAIN_EVENTS, type DomainEvent } from '@social/types';
 import { v7 as uuidv7 } from 'uuid';
 import { BUS, type Publisher } from '../bus/bus.module';
 import { accountIdForActor } from '../common/accounts';
+import { beforeCursor, encodeCursor } from '../common/cursor';
 import { serializeDmMessage, serializeDmThread } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
 import type { SendDmDto } from './dto';
@@ -58,29 +59,58 @@ export class DmService {
       const other = byId.get(otherId);
       if (!other) continue;
       const last = await this.lastMessage(t.id);
-      items.push(serializeDmThread(t, other, last));
+      const unread = await this.unreadCountForThread(t, meActorId);
+      items.push(serializeDmThread(t, other, last, unread));
     }
     return { items };
+  }
+
+  /** Total unread DM messages for me across all threads (badge on the DM entry). */
+  async unreadTotal(meActorId: string): Promise<{ count: number }> {
+    const [row] = await this.db
+      .select({ count: sql<number>`cast(count(*) as int)` })
+      .from(schema.dmMessages)
+      .innerJoin(schema.dmThreads, eq(schema.dmThreads.id, schema.dmMessages.threadId))
+      .where(
+        and(
+          or(eq(schema.dmThreads.actorAId, meActorId), eq(schema.dmThreads.actorBId, meActorId)),
+          ne(schema.dmMessages.senderActorId, meActorId),
+          sql`${schema.dmMessages.createdAt} > coalesce(
+            case when ${schema.dmThreads.actorAId} = ${meActorId}
+              then ${schema.dmThreads.aLastReadAt}
+              else ${schema.dmThreads.bLastReadAt}
+            end, 'epoch'::timestamptz)`,
+        ),
+      );
+    return { count: row?.count ?? 0 };
+  }
+
+  /** Move my read watermark to now. */
+  async markRead(meActorId: string, threadId: string): Promise<{ ok: true }> {
+    const thread = await this.assertParticipant(threadId, meActorId);
+    const patch =
+      thread.actorAId === meActorId ? { aLastReadAt: new Date() } : { bLastReadAt: new Date() };
+    await this.db.update(schema.dmThreads).set(patch).where(eq(schema.dmThreads.id, threadId));
+    return { ok: true };
   }
 
   async history(meActorId: string, threadId: string, opts: PageOpts) {
     await this.assertParticipant(threadId, meActorId);
     const limit = this.clampLimit(opts.limit);
     const conditions = [eq(schema.dmMessages.threadId, threadId)];
-    if (opts.before) {
-      const cursor = new Date(opts.before);
-      if (!Number.isNaN(cursor.getTime())) conditions.push(lt(schema.dmMessages.createdAt, cursor));
-    }
+    const cursorCond = beforeCursor(schema.dmMessages.createdAt, schema.dmMessages.id, opts.before);
+    if (cursorCond) conditions.push(cursorCond);
     const rows = await this.db
       .select({ message: schema.dmMessages, sender: schema.actors })
       .from(schema.dmMessages)
       .innerJoin(schema.actors, eq(schema.actors.id, schema.dmMessages.senderActorId))
       .where(and(...conditions))
-      .orderBy(desc(schema.dmMessages.createdAt))
+      .orderBy(desc(schema.dmMessages.createdAt), desc(schema.dmMessages.id))
       .limit(limit);
     const items = rows.map((r) => serializeDmMessage(r.message, r.sender));
     const last = rows.at(-1);
-    const nextCursor = rows.length === limit && last ? last.message.createdAt : null;
+    const nextCursor =
+      rows.length === limit && last ? encodeCursor(last.message.createdAt, last.message.id) : null;
     return { items, nextCursor };
   }
 
@@ -163,6 +193,23 @@ export class DmService {
       .limit(1);
     if (!a) throw new NotFoundException('actor not found');
     return a;
+  }
+
+  private async unreadCountForThread(
+    thread: { id: string; actorAId: string; aLastReadAt: Date | null; bLastReadAt: Date | null },
+    meActorId: string,
+  ): Promise<number> {
+    const myLastRead = thread.actorAId === meActorId ? thread.aLastReadAt : thread.bLastReadAt;
+    const conditions = [
+      eq(schema.dmMessages.threadId, thread.id),
+      ne(schema.dmMessages.senderActorId, meActorId),
+    ];
+    if (myLastRead) conditions.push(gt(schema.dmMessages.createdAt, myLastRead));
+    const [row] = await this.db
+      .select({ count: sql<number>`cast(count(*) as int)` })
+      .from(schema.dmMessages)
+      .where(and(...conditions));
+    return row?.count ?? 0;
   }
 
   private async lastMessage(threadId: string) {

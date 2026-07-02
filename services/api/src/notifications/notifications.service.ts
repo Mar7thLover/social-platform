@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, desc, eq, inArray, isNull, lt, schema, sql } from '@social/db';
+import { and, desc, eq, inArray, isNull, schema, sql } from '@social/db';
 import { DOMAIN_EVENTS, type DomainEvent, type NotificationType } from '@social/types';
 import { v7 as uuidv7 } from 'uuid';
 import { BUS, type Publisher } from '../bus/bus.module';
+import { beforeCursor, encodeCursor } from '../common/cursor';
 import { serializeNotification } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
 
@@ -91,12 +92,12 @@ export class NotificationsService {
   async list(accountId: string, opts: NotificationPageOpts) {
     const limit = this.clampLimit(opts.limit);
     const conditions = [eq(schema.notifications.accountId, accountId)];
-    if (opts.before) {
-      const cursor = new Date(opts.before);
-      if (!Number.isNaN(cursor.getTime())) {
-        conditions.push(lt(schema.notifications.createdAt, cursor));
-      }
-    }
+    const cursorCond = beforeCursor(
+      schema.notifications.createdAt,
+      schema.notifications.id,
+      opts.before,
+    );
+    if (cursorCond) conditions.push(cursorCond);
 
     const rows = await this.db
       .select({
@@ -108,12 +109,15 @@ export class NotificationsService {
       .leftJoin(schema.actors, eq(schema.actors.id, schema.notifications.actorId))
       .leftJoin(schema.posts, eq(schema.posts.id, schema.notifications.postId))
       .where(and(...conditions))
-      .orderBy(desc(schema.notifications.createdAt))
+      .orderBy(desc(schema.notifications.createdAt), desc(schema.notifications.id))
       .limit(limit);
 
     const items = rows.map((r) => serializeNotification(r.notification, r.actor, r.post));
     const last = rows.at(-1);
-    const nextCursor = rows.length === limit && last ? last.notification.createdAt : null;
+    const nextCursor =
+      rows.length === limit && last
+        ? encodeCursor(last.notification.createdAt, last.notification.id)
+        : null;
     return { items, nextCursor };
   }
 

@@ -176,7 +176,12 @@ export function serializeDmMessage(m: DmMessage, sender: Actor) {
   };
 }
 
-export function serializeDmThread(thread: DmThread, other: Actor, lastMessage?: DmMessage | null) {
+export function serializeDmThread(
+  thread: DmThread,
+  other: Actor,
+  lastMessage?: DmMessage | null,
+  unreadCount = 0,
+) {
   return {
     id: thread.id,
     other: serializeActor(other),
@@ -184,6 +189,7 @@ export function serializeDmThread(thread: DmThread, other: Actor, lastMessage?: 
     lastMessage: lastMessage
       ? { content: lastMessage.content, createdAt: lastMessage.createdAt }
       : null,
+    unreadCount,
   };
 }
 

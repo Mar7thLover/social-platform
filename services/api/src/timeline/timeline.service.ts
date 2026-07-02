@@ -1,17 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import {
-  and,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-  schema,
-  sql,
-  type SQL,
-} from '@social/db';
+import { and, desc, eq, inArray, isNotNull, isNull, or, schema, sql, type SQL } from '@social/db';
+import { beforeCursor, encodeCursor } from '../common/cursor';
 import { reactionGroupsForPosts } from '../common/reactions';
 import { hydrateBookmarks } from '../common/bookmarks';
 import { hydrateReposts } from '../common/reposts';
@@ -79,12 +68,8 @@ export class TimelineService {
       eq(schema.bookmarks.accountId, viewerAccountId),
       isNull(schema.posts.deletedAt),
     ];
-    if (opts.before) {
-      const cursor = new Date(opts.before);
-      if (!Number.isNaN(cursor.getTime())) {
-        conditions.push(lt(schema.bookmarks.createdAt, cursor));
-      }
-    }
+    const cursorCond = beforeCursor(schema.bookmarks.createdAt, schema.bookmarks.id, opts.before);
+    if (cursorCond) conditions.push(cursorCond);
 
     const rows = await this.db
       .select({
@@ -100,7 +85,7 @@ export class TimelineService {
       .leftJoin(schema.communities, eq(schema.communities.id, schema.posts.communityId))
       .leftJoin(schema.channels, eq(schema.channels.id, schema.posts.channelId))
       .where(and(...conditions))
-      .orderBy(desc(schema.bookmarks.createdAt))
+      .orderBy(desc(schema.bookmarks.createdAt), desc(schema.bookmarks.id))
       .limit(limit);
 
     const postIds = rows.map((r) => r.post.id);
@@ -118,7 +103,9 @@ export class TimelineService {
     await hydrateReposts(this.db, this.media, items, viewerActorId);
     const last = rows.at(-1);
     const nextCursor =
-      items.length === limit && last ? last.bookmark.createdAt.toISOString() : null;
+      items.length === limit && last
+        ? encodeCursor(last.bookmark.createdAt, last.bookmark.id)
+        : null;
     return { items, nextCursor };
   }
 
@@ -227,10 +214,8 @@ export class TimelineService {
   ) {
     const limit = this.clampLimit(opts.limit);
     const all = [...conditions];
-    if (opts.before) {
-      const cursor = new Date(opts.before);
-      if (!Number.isNaN(cursor.getTime())) all.push(lt(schema.posts.createdAt, cursor));
-    }
+    const cursorCond = beforeCursor(schema.posts.createdAt, schema.posts.id, opts.before);
+    if (cursorCond) all.push(cursorCond);
 
     const rows = await this.db
       .select({
@@ -244,7 +229,7 @@ export class TimelineService {
       .leftJoin(schema.communities, eq(schema.communities.id, schema.posts.communityId))
       .leftJoin(schema.channels, eq(schema.channels.id, schema.posts.channelId))
       .where(and(...all))
-      .orderBy(desc(schema.posts.createdAt))
+      .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
       .limit(limit);
 
     const postIds = rows.map((r) => r.post.id);
@@ -261,7 +246,8 @@ export class TimelineService {
     await hydrateReposts(this.db, this.media, items, viewerActorId);
     await hydrateBookmarks(this.db, items, viewerAccountId);
     const last = rows.at(-1);
-    const nextCursor = items.length === limit && last ? last.post.createdAt : null;
+    const nextCursor =
+      items.length === limit && last ? encodeCursor(last.post.createdAt, last.post.id) : null;
     return { items, nextCursor };
   }
 }

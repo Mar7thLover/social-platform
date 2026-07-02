@@ -6,11 +6,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, isNull, lt, schema } from '@social/db';
+import { and, desc, eq, isNull, schema } from '@social/db';
 import { DOMAIN_EVENTS, type DomainEvent } from '@social/types';
 import { v7 as uuidv7 } from 'uuid';
 import { BUS, type Publisher } from '../bus/bus.module';
 import { accountIdForActor } from '../common/accounts';
+import { beforeCursor, encodeCursor } from '../common/cursor';
 import { parseMentions } from '../common/mentions';
 import { serializeChatMessage } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
@@ -114,23 +115,25 @@ export class ChatService {
       eq(schema.chatMessages.channelId, channelId),
       isNull(schema.chatMessages.deletedAt),
     ];
-    if (opts.before) {
-      const cursor = new Date(opts.before);
-      if (!Number.isNaN(cursor.getTime()))
-        conditions.push(lt(schema.chatMessages.createdAt, cursor));
-    }
+    const cursorCond = beforeCursor(
+      schema.chatMessages.createdAt,
+      schema.chatMessages.id,
+      opts.before,
+    );
+    if (cursorCond) conditions.push(cursorCond);
 
     const rows = await this.db
       .select({ message: schema.chatMessages, author: schema.actors })
       .from(schema.chatMessages)
       .innerJoin(schema.actors, eq(schema.actors.id, schema.chatMessages.actorId))
       .where(and(...conditions))
-      .orderBy(desc(schema.chatMessages.createdAt))
+      .orderBy(desc(schema.chatMessages.createdAt), desc(schema.chatMessages.id))
       .limit(limit);
 
     const items = rows.map((r) => serializeChatMessage(r.message, r.author));
     const last = rows.at(-1);
-    const nextCursor = rows.length === limit && last ? last.message.createdAt : null;
+    const nextCursor =
+      rows.length === limit && last ? encodeCursor(last.message.createdAt, last.message.id) : null;
     return { items, nextCursor };
   }
 

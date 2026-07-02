@@ -2,7 +2,7 @@ export * from './client';
 export * as schema from './schema';
 
 // Commonly-needed drizzle types for building dynamic queries in services.
-export type { SQL, SQLWrapper } from 'drizzle-orm';
+export type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
 
 // Re-export drizzle-orm query helpers so consumers import from one place.
 export {

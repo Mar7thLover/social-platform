@@ -23,6 +23,11 @@ export class DmController {
     return this.dm.listThreads(this.actorId(user));
   }
 
+  @Get('unread')
+  unread(@CurrentUser() user: JwtPayload | undefined) {
+    return this.dm.unreadTotal(this.actorId(user));
+  }
+
   @Get('with/:actorId')
   openWith(
     @CurrentUser() user: JwtPayload | undefined,
@@ -39,6 +44,14 @@ export class DmController {
     @Query('before') before?: string,
   ) {
     return this.dm.history(this.actorId(user), threadId, { limit, before });
+  }
+
+  @Post(':threadId/read')
+  markRead(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('threadId', ParseUUIDPipe) threadId: string,
+  ) {
+    return this.dm.markRead(this.actorId(user), threadId);
   }
 
   @Post(':threadId/messages')
