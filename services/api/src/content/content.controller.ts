@@ -5,6 +5,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UnauthorizedException,
@@ -17,7 +18,7 @@ import {
   type JwtPayload,
 } from '../auth/jwt-auth.guard';
 import { ContentService } from './content.service';
-import { CreatePostDto, ReactDto } from './dto';
+import { CreatePostDto, ReactDto, UpdatePostDto } from './dto';
 
 @Controller('posts')
 export class ContentController {
@@ -39,6 +40,16 @@ export class ContentController {
   @UseGuards(OptionalJwtAuthGuard)
   replies(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload | undefined) {
     return this.content.listReplies(id, user?.actorId);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  update(
+    @CurrentUser() user: JwtPayload | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePostDto,
+  ) {
+    return this.content.updatePost(this.actorId(user), id, dto);
   }
 
   @Delete(':id')

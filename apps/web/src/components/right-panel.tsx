@@ -14,12 +14,14 @@ export function RightPanel({
   onOpenCommunity,
   onOpenPost,
   onOpenMembers,
+  onOpenTag,
 }: {
   selection: Selection;
   onOpenProfile: (username: string) => void;
   onOpenCommunity: (slug: string) => void;
   onOpenPost: (id: string) => void;
   onOpenMembers: (community: CommunityDto) => void;
+  onOpenTag?: (name: string) => void;
 }) {
   const community =
     selection.kind === 'community' || selection.kind === 'members' ? selection.community : null;
@@ -30,6 +32,7 @@ export function RightPanel({
         onOpenProfile={onOpenProfile}
         onOpenCommunity={onOpenCommunity}
         onOpenPost={onOpenPost}
+        onOpenTag={onOpenTag}
       />
 
       {community ? (

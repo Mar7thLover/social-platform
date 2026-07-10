@@ -1,6 +1,7 @@
 'use client';
-import { Compass, Users } from 'lucide-react';
-import type { CommunityDto, PostDto } from '@/lib/api';
+import { Compass, Hash, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { api, type CommunityDto, type PostDto, type TagDto } from '@/lib/api';
 import { Avatar } from './avatar';
 import { PostCard } from './post-card';
 import { FeedSkeleton } from './skeleton';
@@ -14,6 +15,7 @@ export function ExploreView({
   loadingMore,
   onLoadMore,
   onSelectCommunity,
+  onSelectTag,
   onToggleReaction,
   onOpenProfile,
   onOpenPost,
@@ -27,12 +29,22 @@ export function ExploreView({
   loadingMore?: boolean;
   onLoadMore?: () => void;
   onSelectCommunity: (slug: string) => void;
+  onSelectTag?: (name: string) => void;
   onToggleReaction: (post: PostDto, emoji: string) => void;
   onOpenProfile: (username: string) => void;
   onOpenPost: (id: string) => void;
   onPostUpdated: (post: PostDto) => void;
   onPostDeleted: (id: string) => void;
 }) {
+  const [trending, setTrending] = useState<TagDto[]>([]);
+
+  useEffect(() => {
+    void api
+      .trendingTags(8)
+      .then(setTrending)
+      .catch(() => setTrending([]));
+  }, []);
+
   return (
     <main className="mx-auto flex h-full w-full min-w-0 max-w-[820px] flex-col overflow-y-auto card-soft overflow-hidden rounded-2xl">
       <header className="sticky top-0 z-10 flex h-14 items-center gap-2 glass border-b border-border px-5">
@@ -82,6 +94,27 @@ export function ExploreView({
           </div>
         )}
       </section>
+
+      {trending.length > 0 && onSelectTag && (
+        <section className="border-t border-border px-4 py-4">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            热门话题
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {trending.map((t) => (
+              <button
+                key={t.name}
+                onClick={() => onSelectTag(t.name)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+              >
+                <Hash className="h-3.5 w-3.5" />
+                <span className="font-medium">{t.name}</span>
+                <span className="text-xs text-muted-foreground">{t.postCount}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="border-t border-border">
         <h2 className="px-5 pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

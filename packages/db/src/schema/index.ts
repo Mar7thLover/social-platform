@@ -6,6 +6,7 @@ export * from './communities';
 export * from './roles';
 export * from './social';
 export * from './content';
+export * from './tags';
 export * from './chat';
 export * from './dm';
 export * from './emojis';

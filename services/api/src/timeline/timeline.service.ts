@@ -1,8 +1,9 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, inArray, isNotNull, isNull, or, schema, sql, type SQL } from '@social/db';
 import { beforeCursor, encodeCursor } from '../common/cursor';
-import { reactionGroupsForPosts } from '../common/reactions';
 import { hydrateBookmarks } from '../common/bookmarks';
+import { tagsForPosts } from '../common/post-tags';
+import { reactionGroupsForPosts } from '../common/reactions';
 import { hydrateReposts } from '../common/reposts';
 import { serializePost } from '../common/serializers';
 import { DB, type DbClient } from '../db/db.module';
@@ -91,6 +92,7 @@ export class TimelineService {
     const postIds = rows.map((r) => r.post.id);
     const reactions = await reactionGroupsForPosts(this.db, postIds, viewerActorId);
     const media = await this.media.forPosts(postIds);
+    const tags = await tagsForPosts(this.db, postIds);
     const items = rows.map((r) =>
       serializePost(r.post, r.author, {
         community: r.community,
@@ -98,6 +100,7 @@ export class TimelineService {
         reactions: reactions.get(r.post.id),
         media: media.get(r.post.id),
         bookmarked: true,
+        tags: tags.get(r.post.id),
       }),
     );
     await hydrateReposts(this.db, this.media, items, viewerActorId);
@@ -235,12 +238,14 @@ export class TimelineService {
     const postIds = rows.map((r) => r.post.id);
     const reactions = await reactionGroupsForPosts(this.db, postIds, viewerActorId);
     const media = await this.media.forPosts(postIds);
+    const tags = await tagsForPosts(this.db, postIds);
     const items = rows.map((r) =>
       serializePost(r.post, r.author, {
         community: r.community,
         channel: r.channel,
         reactions: reactions.get(r.post.id),
         media: media.get(r.post.id),
+        tags: tags.get(r.post.id),
       }),
     );
     await hydrateReposts(this.db, this.media, items, viewerActorId);

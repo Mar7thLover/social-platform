@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, schema } from '@social/db';
 import type { DbClient } from '../db/db.module';
 import type { MediaService } from '../media/media.service';
+import { tagsForPosts } from './post-tags';
 import { reactionGroupsForPosts } from './reactions';
 import { serializePost } from './serializers';
 
@@ -64,6 +65,7 @@ export async function hydrateReposts(
 
     const reactions = await reactionGroupsForPosts(db, originalIds, viewerActorId);
     const mediaMap = await media.forPosts(originalIds);
+    const tags = await tagsForPosts(db, originalIds);
     const byId = new Map<string, RepostNode>();
     for (const r of rows) {
       byId.set(
@@ -73,6 +75,7 @@ export async function hydrateReposts(
           channel: r.channel,
           reactions: reactions.get(r.post.id),
           media: mediaMap.get(r.post.id),
+          tags: tags.get(r.post.id),
         }) as unknown as RepostNode,
       );
     }

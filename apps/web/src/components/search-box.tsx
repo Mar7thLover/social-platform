@@ -9,10 +9,12 @@ export function SearchBox({
   onOpenProfile,
   onOpenCommunity,
   onOpenPost,
+  onOpenTag,
 }: {
   onOpenProfile: (username: string) => void;
   onOpenCommunity: (slug: string) => void;
   onOpenPost: (id: string) => void;
+  onOpenTag?: (name: string) => void;
 }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<SearchResults | null>(null);
@@ -46,7 +48,9 @@ export function SearchBox({
     setResults(null);
   }
 
-  const hasResults = !!results && (results.actors.length > 0 || results.posts.length > 0);
+  const hasResults =
+    !!results &&
+    (results.actors.length > 0 || results.posts.length > 0 || (results.tags?.length ?? 0) > 0);
 
   return (
     <div className="relative">
@@ -56,7 +60,7 @@ export function SearchBox({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => results && setOpen(true)}
-          placeholder="搜索社区、用户、帖子"
+          placeholder="搜索社区、用户、帖子、话题"
           className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
         />
         {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
@@ -76,6 +80,20 @@ export function SearchBox({
               </p>
             ) : (
               <>
+                {(results!.tags?.length ?? 0) > 0 && onOpenTag && (
+                  <Section title="话题">
+                    {results!.tags.map((t) => (
+                      <button
+                        key={t.name}
+                        onClick={() => pick(() => onOpenTag(t.name))}
+                        className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/5"
+                      >
+                        <span className="truncate text-sm font-medium text-primary">#{t.name}</span>
+                        <span className="text-xs text-muted-foreground">{t.postCount}</span>
+                      </button>
+                    ))}
+                  </Section>
+                )}
                 {results!.actors.length > 0 && (
                   <Section title="用户与社区">
                     {results!.actors.map((a) => {

@@ -248,6 +248,7 @@ export interface PostDto {
   summary: string | null;
   visibility: string;
   createdAt: string;
+  editedAt: string | null;
   replyCount: number;
   reactionCount: number;
   repostCount: number;
@@ -262,8 +263,18 @@ export interface PostDto {
   media: MediaDto[];
   reactions: ReactionGroupDto[];
   pinnedAt: string | null;
+  tags: string[];
 }
 export interface TimelinePage {
+  items: PostDto[];
+  nextCursor: string | null;
+}
+export interface TagDto {
+  name: string;
+  postCount: number;
+}
+export interface TagTimelinePage {
+  tag: TagDto;
   items: PostDto[];
   nextCursor: string | null;
 }
@@ -329,9 +340,14 @@ export interface SearchPostHit {
   authorName: string;
   communityName: string | null;
 }
+export interface SearchTagHit {
+  name: string;
+  postCount: number;
+}
 export interface SearchResults {
   actors: SearchActorHit[];
   posts: SearchPostHit[];
+  tags: SearchTagHit[];
 }
 export interface CustomEmoji {
   id: string;
@@ -440,6 +456,8 @@ export const api = {
 
   getPost: (id: string) => req<PostDto>(API, `/posts/${id}`),
   listReplies: (id: string) => req<PostDto[]>(API, `/posts/${id}/replies`),
+  updatePost: (id: string, b: { content?: string; title?: string; summary?: string }) =>
+    req<PostDto>(API, `/posts/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
   deletePost: (id: string) => req<{ deleted: boolean }>(API, `/posts/${id}`, { method: 'DELETE' }),
   pinPost: (id: string) => req<PostDto>(API, `/posts/${id}/pin`, { method: 'POST' }),
   unpinPost: (id: string) => req<PostDto>(API, `/posts/${id}/pin`, { method: 'DELETE' }),
@@ -449,6 +467,14 @@ export const api = {
   unbookmark: (id: string) => req<PostDto>(API, `/posts/${id}/bookmark`, { method: 'DELETE' }),
 
   search: (q: string) => req<SearchResults>(API, `/search?q=${encodeURIComponent(q)}`),
+  trendingTags: (limit = 10) =>
+    req<TagDto[]>(API, `/tags/trending?limit=${encodeURIComponent(String(limit))}`),
+  getTag: (name: string) => req<TagDto>(API, `/tags/${encodeURIComponent(name)}`),
+  tagTimeline: (name: string, before?: string) =>
+    req<TagTimelinePage>(
+      API,
+      `/tags/${encodeURIComponent(name)}/posts${before ? `?before=${encodeURIComponent(before)}` : ''}`,
+    ),
 
   listEmojis: () => req<CustomEmoji[]>(API, '/emojis'),
   uploadEmoji: async (shortcode: string, file: File): Promise<CustomEmoji> => {

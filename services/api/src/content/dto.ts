@@ -58,6 +58,24 @@ export class CreatePostDto {
   language?: string;
 }
 
+export class UpdatePostDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(50000)
+  content?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  summary?: string;
+}
+
 export class ReactDto {
   @IsOptional()
   @IsString()
