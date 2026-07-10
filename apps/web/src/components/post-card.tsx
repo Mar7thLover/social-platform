@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   MessageSquare,
   MoreHorizontal,
+  Pencil,
   Pin,
   Repeat2,
   SmilePlus,
@@ -18,6 +19,7 @@ import { routeToPath } from '@/lib/routes';
 import { errorMessage, toast } from '@/lib/toast';
 import { Avatar } from './avatar';
 import { Lightbox, useLightbox, type LightboxImage } from './lightbox';
+import { MentionTextarea } from './mention-textarea';
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '😮', '😢', '👀', '🙏', '💯', '✨', '🚀'];
 
@@ -51,6 +53,7 @@ export function PostCard({
   const { user } = useAuth();
   const { map: emojiMap } = useEmojis();
   const { lightbox, openLightbox, closeLightbox } = useLightbox();
+  const [editing, setEditing] = useState(false);
   // A repost wraps an original post; render the original (the "subject") with a
   // small "X 转发了" header. All actions (reply/react/repost) target the subject.
   const isRepost = !!post.repostOf;
@@ -124,6 +127,14 @@ export function PostCard({
             <span className="truncate text-muted-foreground">{author.handle}</span>
             <span className="text-muted-foreground">·</span>
             <span className="text-muted-foreground">{timeAgo(subject.createdAt)}</span>
+            {subject.editedAt && (
+              <span
+                className="text-xs text-muted-foreground"
+                title={new Date(subject.editedAt).toLocaleString('zh-CN')}
+              >
+                · 已编辑
+              </span>
+            )}
             {subject.pinnedAt && (
               <span className="flex items-center gap-0.5 text-xs text-primary">
                 <Pin className="h-3 w-3" /> 置顶
@@ -134,27 +145,45 @@ export function PostCard({
                 <span className="truncate text-[11px] text-muted-foreground/70">{context}</span>
               )}
               {isOwn && (onUpdated || onDeleted) && (
-                <PostMenu post={post} onUpdated={onUpdated} onDeleted={onDeleted} />
+                <PostMenu
+                  post={post}
+                  onUpdated={onUpdated}
+                  onDeleted={onDeleted}
+                  onEdit={onUpdated ? () => setEditing(true) : undefined}
+                />
               )}
             </div>
           </div>
 
-          {subject.title && (
-            <h2
-              onClick={openPost}
-              className={`mt-1.5 text-lg font-bold leading-snug ${openPost ? 'cursor-pointer' : ''}`}
-            >
-              {subject.title}
-            </h2>
-          )}
+          {editing && onUpdated ? (
+            <PostEditor
+              post={subject}
+              onCancel={() => setEditing(false)}
+              onSaved={(updated) => {
+                setEditing(false);
+                onUpdated(isRepost ? { ...post, repostOf: updated } : updated);
+              }}
+            />
+          ) : (
+            <>
+              {subject.title && (
+                <h2
+                  onClick={openPost}
+                  className={`mt-1.5 text-lg font-bold leading-snug ${openPost ? 'cursor-pointer' : ''}`}
+                >
+                  {subject.title}
+                </h2>
+              )}
 
-          <div
-            onClick={openPost}
-            className={`prose-content mt-1.5 break-words text-[15px] leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_h2]:mt-2 [&_h2]:text-base [&_h2]:font-bold [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_li]:ml-5 [&_li]:list-disc [&_p]:my-1 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-border [&_pre]:bg-secondary/60 [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:px-0 ${
-              openPost ? 'cursor-pointer' : ''
-            }`}
-            dangerouslySetInnerHTML={{ __html: subject.contentHtml ?? '' }}
-          />
+              <div
+                onClick={openPost}
+                className={`prose-content mt-1.5 break-words text-[15px] leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_h2]:mt-2 [&_h2]:text-base [&_h2]:font-bold [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_li]:ml-5 [&_li]:list-disc [&_p]:my-1 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-border [&_pre]:bg-secondary/60 [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:px-0 ${
+                  openPost ? 'cursor-pointer' : ''
+                }`}
+                dangerouslySetInnerHTML={{ __html: subject.contentHtml ?? '' }}
+              />
+            </>
+          )}
 
           {subject.media.length === 1 &&
             subject.media[0] &&
@@ -271,6 +300,83 @@ export function PostCard({
   );
 }
 
+function PostEditor({
+  post,
+  onCancel,
+  onSaved,
+}: {
+  post: PostDto;
+  onCancel: () => void;
+  onSaved: (post: PostDto) => void;
+}) {
+  const [content, setContent] = useState(post.contentSource ?? '');
+  const [title, setTitle] = useState(post.title ?? '');
+  const [saving, setSaving] = useState(false);
+  const isArticle = post.type === 'article' || !!post.title;
+
+  async function save() {
+    if (!content.trim()) {
+      toast.error('内容不能为空');
+      return;
+    }
+    if (isArticle && !title.trim()) {
+      toast.error('文章需要标题');
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await api.updatePost(post.id, {
+        content: content.trim(),
+        ...(isArticle || title.trim() ? { title: title.trim() } : {}),
+      });
+      onSaved(updated);
+      toast.success('已保存修改');
+    } catch (e) {
+      toast.error(errorMessage(e, '保存失败'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 space-y-2">
+      {isArticle && (
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="标题"
+          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-base font-semibold outline-none focus:border-ring"
+        />
+      )}
+      <MentionTextarea
+        value={content}
+        onChange={setContent}
+        rows={4}
+        placeholder="编辑内容…"
+        className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-[15px] outline-none focus:border-ring"
+      />
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+          className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={saving || !content.trim()}
+          className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-opacity disabled:opacity-50"
+        >
+          {saving ? '保存中…' : '保存'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
   const [open, setOpen] = useState(false);
   const { emojis } = useEmojis();
@@ -339,10 +445,12 @@ function PostMenu({
   post,
   onUpdated,
   onDeleted,
+  onEdit,
 }: {
   post: PostDto;
   onUpdated?: (post: PostDto) => void;
   onDeleted?: (id: string) => void;
+  onEdit?: () => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -384,6 +492,17 @@ function PostMenu({
             onClick={() => setOpen(false)}
           />
           <div className="menu-pop absolute right-0 z-50 mt-1 w-36 p-1">
+            {onEdit && (
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  onEdit();
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-foreground/5"
+              >
+                <Pencil className="h-4 w-4" /> 编辑
+              </button>
+            )}
             {onUpdated && (
               <button
                 onClick={() => void togglePin()}

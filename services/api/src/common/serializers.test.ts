@@ -194,6 +194,12 @@ describe('serializePost', () => {
     expect(result.media).toEqual([]);
     expect(result.community).toBe(null);
     expect(result.channel).toBe(null);
+    expect(result.tags).toEqual([]);
+  });
+
+  it('includes tags when provided', () => {
+    const result = serializePost(POST, ACTOR, { tags: ['hello', 'world'] });
+    expect(result.tags).toEqual(['hello', 'world']);
   });
 
   it('includes reaction groups when provided', () => {

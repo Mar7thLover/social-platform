@@ -7,6 +7,7 @@ export type AppRoute =
   | { view: 'dm'; threadId?: string }
   | { view: 'profile'; username: string }
   | { view: 'post'; postId: string }
+  | { view: 'tag'; name: string }
   | { view: 'community'; slug: string; channelId?: string }
   | { view: 'members'; slug: string }
   | { view: 'roles'; slug: string }
@@ -25,6 +26,9 @@ export function parsePathname(pathname: string): AppRoute {
       return { view: 'settings' };
     case 'dm':
       return { view: 'dm', threadId: parts[1] };
+    case 'tag':
+      if (parts[1]) return { view: 'tag', name: decodeURIComponent(parts[1]).toLowerCase() };
+      break;
     case 'u':
       if (parts[1]) return { view: 'profile', username: decodeURIComponent(parts[1]) };
       break;
@@ -60,6 +64,8 @@ export function routeToPath(route: AppRoute): string {
       return `/u/${encodeURIComponent(route.username)}`;
     case 'post':
       return `/p/${route.postId}`;
+    case 'tag':
+      return `/tag/${encodeURIComponent(route.name)}`;
     case 'community':
       return route.channelId ? `/c/${route.slug}/ch/${route.channelId}` : `/c/${route.slug}`;
     case 'members':
@@ -88,6 +94,8 @@ export function routeTitle(route: AppRoute, extra?: string): string {
       return extra ? `@${route.username} · ${extra}` : `@${route.username}`;
     case 'post':
       return extra ?? '帖子';
+    case 'tag':
+      return `#${route.name}`;
     case 'community':
       return extra ? `${extra}${route.channelId ? ' · 频道' : ''}` : route.slug;
     case 'members':

@@ -118,6 +118,7 @@ export function serializePost(
     reposted?: boolean;
     repostOf?: unknown;
     bookmarked?: boolean;
+    tags?: string[];
   },
 ) {
   return {
@@ -152,6 +153,7 @@ export function serializePost(
     reacted: extra?.reactions ? extra.reactions.some((r) => r.me) : (extra?.reacted ?? false),
     reactions: extra?.reactions ?? [],
     media: extra?.media ? extra.media.map(serializeMedia) : [],
+    tags: extra?.tags ?? [],
   };
 }
 

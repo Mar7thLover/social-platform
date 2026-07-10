@@ -20,6 +20,7 @@ import { RolesModule } from './roles/roles.module';
 import { SearchModule } from './search/search.module';
 import { SocialModule } from './social/social.module';
 import { StickersModule } from './stickers/stickers.module';
+import { TagsModule } from './tags/tags.module';
 import { TimelineModule } from './timeline/timeline.module';
 
 @Module({
@@ -45,6 +46,7 @@ import { TimelineModule } from './timeline/timeline.module';
     CheckInModule,
     StickersModule,
     RolesModule,
+    TagsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

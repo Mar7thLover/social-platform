@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { desc, eq, isNull, schema } from '@social/db';
+import { and, desc, eq, ilike, isNull, schema, sql } from '@social/db';
 import { DB, type DbClient } from '../db/db.module';
 
 /** Minimal structural types for the bits of the (ESM-only) meilisearch client we use. */
@@ -75,12 +75,30 @@ export class SearchService implements OnModuleInit {
   }
 
   async search(q: string, limit = 8) {
-    if (!this.enabled || !this.client || !q.trim()) return { actors: [], posts: [] };
-    const [actors, posts] = await Promise.all([
-      this.client.index('actors').search(q, { limit }),
-      this.client.index('posts').search(q, { limit }),
+    const query = q.trim();
+    if (!query) return { actors: [], posts: [], tags: [] };
+    const tagQuery = query.replace(/^#/, '').toLowerCase();
+    const tagsPromise = this.db
+      .select({ name: schema.tags.name, postCount: schema.tags.postCount })
+      .from(schema.tags)
+      .where(and(ilike(schema.tags.name, `${tagQuery}%`), sql`${schema.tags.postCount} > 0`))
+      .orderBy(desc(schema.tags.postCount))
+      .limit(limit)
+      .catch(() => [] as { name: string; postCount: number }[]);
+
+    if (!this.enabled || !this.client) {
+      return { actors: [], posts: [], tags: await tagsPromise };
+    }
+    const [actors, posts, tags] = await Promise.all([
+      this.client.index('actors').search(query, { limit }),
+      this.client.index('posts').search(query, { limit }),
+      tagsPromise,
     ]);
-    return { actors: actors.hits as ActorDoc[], posts: posts.hits as PostDoc[] };
+    return {
+      actors: actors.hits as ActorDoc[],
+      posts: posts.hits as PostDoc[],
+      tags,
+    };
   }
 
   /** Best-effort incremental indexing (fire-and-forget from write paths). */

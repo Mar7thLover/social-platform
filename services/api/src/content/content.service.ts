@@ -16,6 +16,7 @@ import { hydrateBookmarks } from '../common/bookmarks';
 import { recordActivity } from '../common/activity-log';
 import { parseMentions } from '../common/mentions';
 import { renderMarkdown } from '../common/markdown';
+import { clearPostHashtags, syncPostHashtags, tagsForPosts } from '../common/post-tags';
 import { reactionGroupsForPosts } from '../common/reactions';
 import { hydrateReposts } from '../common/reposts';
 import { serializePost } from '../common/serializers';
@@ -29,7 +30,7 @@ import {
 } from '../notifications/notifications.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { SearchService } from '../search/search.service';
-import type { CreatePostDto, ReactDto } from './dto';
+import type { CreatePostDto, ReactDto, UpdatePostDto } from './dto';
 
 const DEFAULT_EMOJI = '👍';
 
@@ -144,6 +145,7 @@ export class ContentService {
       if (dto.mediaIds?.length) {
         await this.media.attachToPost(tx, currentActorId, dto.mediaIds, id);
       }
+      await syncPostHashtags(tx, id, dto.content);
       await recordActivity(tx, domain, {
         type: 'create',
         actorId: currentActorId,
@@ -233,6 +235,58 @@ export class ContentService {
     return this.serialize(id, viewerActorId);
   }
 
+  async updatePost(currentActorId: string, id: string, dto: UpdatePostDto) {
+    if (dto.content === undefined && dto.title === undefined && dto.summary === undefined) {
+      throw new BadRequestException('nothing to update');
+    }
+
+    const [post] = await this.db
+      .select()
+      .from(schema.posts)
+      .where(eq(schema.posts.id, id))
+      .limit(1);
+    if (!post || post.deletedAt) throw new NotFoundException('post not found');
+    if (post.actorId !== currentActorId) throw new ForbiddenException('not your post');
+    if (post.repostOfId) throw new BadRequestException('cannot edit a repost');
+
+    const content = dto.content !== undefined ? dto.content : (post.contentSource ?? '');
+    if (!content.trim()) throw new BadRequestException('content cannot be empty');
+
+    const title =
+      dto.title !== undefined ? (dto.title.trim() ? dto.title.trim() : null) : post.title;
+    if (post.type === 'article' && !(title ?? '').trim()) {
+      throw new BadRequestException('articles require a title');
+    }
+
+    const summary =
+      dto.summary !== undefined ? (dto.summary.trim() ? dto.summary.trim() : null) : post.summary;
+    const now = new Date();
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(schema.posts)
+        .set({
+          contentSource: content,
+          contentHtml: renderMarkdown(content),
+          title,
+          summary,
+          editedAt: now,
+        })
+        .where(eq(schema.posts.id, id));
+      await syncPostHashtags(tx, id, content);
+      await recordActivity(tx, this.domain, {
+        type: 'update',
+        actorId: currentActorId,
+        objectType: post.type === 'article' ? 'Article' : 'Note',
+        objectId: id,
+        objectUri: post.uri,
+      });
+    });
+
+    void this.search.indexPost(id);
+    return this.serialize(id, currentActorId);
+  }
+
   async listReplies(id: string, viewerActorId?: string) {
     const rows = await this.db
       .select({ post: schema.posts, author: schema.actors })
@@ -245,10 +299,12 @@ export class ContentService {
     const postIds = rows.map((r) => r.post.id);
     const reactions = await reactionGroupsForPosts(this.db, postIds, viewerActorId);
     const media = await this.media.forPosts(postIds);
+    const tags = await tagsForPosts(this.db, postIds);
     return rows.map((r) =>
       serializePost(r.post, r.author, {
         reactions: reactions.get(r.post.id),
         media: media.get(r.post.id),
+        tags: tags.get(r.post.id),
       }),
     );
   }
@@ -269,6 +325,7 @@ export class ContentService {
     }
 
     await this.db.transaction(async (tx) => {
+      await clearPostHashtags(tx, id);
       await tx.update(schema.posts).set({ deletedAt: new Date() }).where(eq(schema.posts.id, id));
       if (post.repostOfId) {
         // Reposts don't count toward postsCount; just unwind the boost counter.
@@ -551,11 +608,13 @@ export class ContentService {
 
     const reactions = (await reactionGroupsForPosts(this.db, [id], viewerActorId)).get(id);
     const media = await this.media.forPosts([id]);
+    const tags = (await tagsForPosts(this.db, [id])).get(id);
     const serialized = serializePost(row.post, row.author, {
       community,
       channel,
       reactions,
       media: media.get(id),
+      tags,
     });
     await hydrateReposts(this.db, this.media, [serialized], viewerActorId);
     await hydrateBookmarks(this.db, [serialized], viewerAccountId);

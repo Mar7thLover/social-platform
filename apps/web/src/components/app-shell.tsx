@@ -23,6 +23,7 @@ import { ServerSettingsView } from './server-settings-view';
 import { ServerRail } from './server-rail';
 import { SettingsView } from './settings-view';
 import { FeedSkeleton } from './skeleton';
+import { TagView } from './tag-view';
 
 export function AppShell() {
   const { user } = useAuth();
@@ -199,6 +200,10 @@ export function AppShell() {
   const selectHome = useCallback(() => navigate({ view: 'home' }), [navigate]);
   const selectExplore = useCallback(() => navigate({ view: 'explore' }), [navigate]);
   const selectBookmarks = useCallback(() => navigate({ view: 'bookmarks' }), [navigate]);
+  const selectTag = useCallback(
+    (name: string) => navigate({ view: 'tag', name: name.toLowerCase() }),
+    [navigate],
+  );
   const selectProfile = useCallback(
     (username: string) => navigate({ view: 'profile', username }),
     [navigate],
@@ -446,11 +451,19 @@ export function AppShell() {
       loadingMore={loadingMore}
       onLoadMore={loadMoreFeed}
       onSelectCommunity={selectCommunity}
+      onSelectTag={selectTag}
       onToggleReaction={toggleReaction}
       onOpenProfile={selectProfile}
       onOpenPost={selectPost}
       onPostUpdated={applyPostUpdate}
       onPostDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
+    />
+  ) : selection.kind === 'tag' ? (
+    <TagView
+      name={selection.name}
+      onToggleReaction={toggleReaction}
+      onOpenProfile={selectProfile}
+      onOpenPost={selectPost}
     />
   ) : (
     <Feed
@@ -509,6 +522,7 @@ export function AppShell() {
         onOpenCommunity={selectCommunity}
         onOpenPost={selectPost}
         onOpenMembers={selectMembers}
+        onOpenTag={selectTag}
       />
       {showCreateCommunity && (
         <CreateCommunityDialog

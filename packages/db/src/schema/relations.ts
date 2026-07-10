@@ -7,6 +7,7 @@ import { activities } from './federation';
 import { notifications } from './notifications';
 import { memberRoles, roles } from './roles';
 import { follows, memberships } from './social';
+import { postTags, tags } from './tags';
 
 export const actorsRelations = relations(actors, ({ one, many }) => ({
   account: one(accounts, { fields: [actors.id], references: [accounts.actorId] }),
@@ -70,6 +71,16 @@ export const postsRelations = relations(posts, ({ one, many }) => ({
   replies: many(posts, { relationName: 'replies' }),
   media: many(mediaAttachments),
   reactions: many(reactions),
+  postTags: many(postTags),
+}));
+
+export const tagsRelations = relations(tags, ({ many }) => ({
+  postTags: many(postTags),
+}));
+
+export const postTagsRelations = relations(postTags, ({ one }) => ({
+  post: one(posts, { fields: [postTags.postId], references: [posts.id] }),
+  tag: one(tags, { fields: [postTags.tagId], references: [tags.id] }),
 }));
 
 export const mediaRelations = relations(mediaAttachments, ({ one }) => ({

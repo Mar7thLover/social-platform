@@ -25,6 +25,8 @@ export function resolveRouteSync(route: AppRoute, current: Selection): Selection
       return { kind: 'profile', username: route.username.toLowerCase() };
     case 'post':
       return { kind: 'post', postId: route.postId };
+    case 'tag':
+      return { kind: 'tag', name: route.name.toLowerCase() };
     case 'members':
     case 'roles':
     case 'serverSettings':
@@ -69,6 +71,8 @@ export async function resolveRoute(route: AppRoute): Promise<Selection> {
       return { kind: 'profile', username: route.username.toLowerCase() };
     case 'post':
       return { kind: 'post', postId: route.postId };
+    case 'tag':
+      return { kind: 'tag', name: route.name.toLowerCase() };
     case 'members':
       return { kind: 'members', community: await fetchCommunity(route.slug) };
     case 'roles':
